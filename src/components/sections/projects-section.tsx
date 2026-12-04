@@ -15,11 +15,6 @@ import {
 } from "@/components/sections/website-showcase";
 import { useReportSelection } from "@/components/ui/selection-context";
 // Loaded only when its project is opened.
-const SubspaceRig = dynamic(() => import("@/components/figures/subspace-rig/rig").then((m) => m.SubspaceRig), {
-  ssr: false,
-  loading: () => <div className="aspect-[8/5] w-full" />,
-});
-
 const ScanRig = dynamic(() => import("@/components/figures/aura-screen/scan").then((m) => m.ScanRig), {
   ssr: false,
   loading: () => <div className="aspect-[8/5] w-full" />,
@@ -27,31 +22,15 @@ const ScanRig = dynamic(() => import("@/components/figures/aura-screen/scan").th
 
 const COURSE_PROJECTS: ProjectEntry[] = [
   {
-    id: "whispr-hallucinations",
-    figure: SubspaceRig,
-    title: "Reducing Hallucinated Transcripts in Whisper via Hallucination Space Projection",
-    listTitle: "Whisper Hallucinations",
-    tagline: "Training-free fix for Whisper inventing text on non-speech audio",
-    period: "2026",
-    problem:
-      "Whisper's decoder can produce fluent but invented text, like \"thank you\" or \"thanks for watching\", when a clip has no speech at all. The right transcript there is empty, so any output is a hallucination.\n\nThe question is how much a fix reduces this, and what it costs on real speech.",
-    approach:
-      "A course project re-implementing hallucination space projection (Abbasihafshejani and Jadliwala, 2026). Whisper is run on non-speech clips, and its decoder hidden states are split into those that hallucinate and those that stay correctly empty. An SVD of their difference gives a small subspace.\n\nAt inference the hidden state is pushed out of that subspace, which raises Whisper's own no-speech probability so its standard threshold rejects the output. It needs no retraining, voice activity detector or phrase list.\n\nI'm tracking the hallucination rate on non-speech audio, the word error rate on LibriSpeech, and how often real speech is wrongly rejected, and comparing an always-on version with a gated one that only acts when the no-speech probability is already high. Calibration uses ESC-50, and evaluation also uses UrbanSound8K and FSD50K.\n\nBeyond reproducing the paper, I'm adding a gate-only ablation, confidence intervals and a sensitivity check on the learned subspace.",
-    links: [
-      { label: "Paper", href: "https://arxiv.org/abs/2609.04561" },
-      { label: "Code", href: "https://github.com/h4444n55555/Reducing-Hallucinations-in-Whispr" },
-    ],
-  },
-  {
     id: "aura-screen",
     figure: ScanRig,
     title: "Aura Screen",
     tagline: "Contactless health screening app, with Himanshu",
     period: "2026",
     problem:
-      "An HCI course project, built with Himanshu: a patient-facing way to get a quick health check without touching a device or reading a chart.",
+      "A patient-facing way to get a quick health check without touching a device or reading a chart. Built with Himanshu.",
     approach:
-      "A kiosk camera estimates pulse from the face, and a thermal camera reads skin temperature. Patients start a scan by scanning a QR code on their phone.\n\nThey get plain-language results with step-by-step explanations, a timeline of past sessions, and a way to share reports with their doctor through a separate portal.\n\nIt's built with React and Vite on the front end, Express and MongoDB on the back end, and Python for the signal analysis, and it was shaped by user testing across the HCI labs.",
+      "A kiosk camera estimates pulse from the face, and a thermal camera reads skin temperature. Patients start a scan by scanning a QR code on their phone.\n\nThey get plain-language results with step-by-step explanations, a timeline of past sessions, and a way to share reports with their doctor through a separate portal.\n\nIt's built with React and Vite on the front end, Express and MongoDB on the back end, and Python for the signal analysis, and it was shaped by user testing.",
     links: [{ label: "Code", href: "https://github.com/hima1323/health-screening" }],
   },
   {
@@ -60,7 +39,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
     tagline: "CLIP-based navigation agent in the Habitat Simulator",
     period: "2026",
     problem:
-      "AI211 course project: from egocentric images and a language instruction, predict the next action (forward, turn left, turn right or stop) on Matterport3D scenes.",
+      "From egocentric images and a language instruction, predict the next action (forward, turn left, turn right or stop) on Matterport3D scenes.",
     approach:
       "Pretrained CLIP ViT-B/16 encoders embed the images and the instruction. A cross-attention layer lets the text query the vision features, and a pooling step and a small MLP turn the result into an action.\n\nThe baseline reaches 70.32% validation accuracy. A lightweight fusion variant reaches 67.64% with 71.7% fewer trainable parameters, and a unified policy covers both ObjectNav and PointNav, scoring 79.49% on PointNav without language.\n\nTwo stress tests were telling: paraphrasing the instructions drops accuracy to 61.24%, and freezing the text encoder drops it to 17.52%.",
     links: [
@@ -73,51 +52,23 @@ const COURSE_PROJECTS: ProjectEntry[] = [
     tagline: "Two-pass RV64I assembler in C, with Ravikant Sharma",
     period: "2026",
     problem:
-      "A CS207 course project, built with Ravikant Sharma: translate RV64I base integer assembly into machine code.",
+      "Translate RV64I base integer assembly into machine code. Built with Ravikant Sharma.",
     approach:
       "A two-pass assembler written in C. The first pass builds the symbol table and resolves labels, and the second encodes each instruction into binary.\n\nIts output mirrors the Venus simulator, which made it easy to check against a known reference.",
   },
   {
-    id: "petct-robust-seg",
-    title: "PET/CT Segmentation Robustness",
-    tagline: "How a two-channel U-Net degrades with worse inputs",
-    period: "2026",
-    problem:
-      "Lesion segmentation models are usually scored on clean scans, but clinical images can be low-resolution, noisy, or missing a modality.\n\nHow much does performance fall, and which channel matters most?",
-    approach:
-      "I trained one small two-channel (PET and CT) U-Net on clean FDG studies from the public autoPET dataset: 1,014 whole-body studies from 900 patients, split by patient.\n\nI then tested it, without retraining, on lower-resolution images, on added noise and with the PET channel missing, tracking Dice and lesion recall. The aim is to measure robustness, not to propose a new architecture.",
-    links: [
-      { label: "Code", href: "https://github.com/h4444n55555/petct-robust-seg" },
-    ],
-  },
-  {
-    id: "petct-viewer",
-    title: "PET/CT Viewer",
-    tagline: "Local web viewer for PET/CT studies, with robustness views",
-    period: "2026",
-    problem:
-      "PET/CT studies come as NIfTI volumes, and checking a segmentation model's behaviour on them usually means juggling separate scripts and viewers.\n\nI wanted one tool to browse the scans, see the lesion masks and see how they change when the input gets worse.",
-    approach:
-      "A web viewer that runs entirely on your own computer, so no patient data is uploaded. It is built for the public autoPET dataset and also reads any PET and CT pair with an optional lesion mask.\n\nIt has axial, coronal and sagittal views, a PET maximum-intensity projection, PET/CT fusion, a lesion-mask overlay, SUV and HU values on hover, a lesion list and dataset overview charts.\n\nIt also applies the robustness perturbations from my segmentation study (lower resolution, added noise and the PET channel removed), so the effect on a scan can be compared side by side.\n\nIt is a Python backend with a single-page HTML front end, and decoded studies are cached so reopening one is instant.",
-    links: [
-      { label: "Code", href: "https://github.com/h4444n55555/petct-viewer" },
-    ],
-  },
-  {
     id: "mmac-dashboards",
-    title: "Multimodal Affective Computing Dashboards",
-    listTitle: "Affective Computing Dashboards",
-    tagline: "Interactive study hub linking physiological signals to emotion",
+    title: "MMAC Study Hub",
+    tagline: "Preview and request data from a multimodal affective computing study",
     period: "2026",
     problem:
-      "IIT Ropar's multimodal affective computing study links brief facial and body signals to emotional and cognitive state. It needed a way for people to understand the signals and to request the data.",
+      "Researchers outside IIT Ropar's Multimodal Affective Computing study need to see what its data looks like, and how clean it is, before asking to use it. The study also needs to control who receives it.",
     approach:
-      "A Next.js and React site with an interactive dashboard for each of the four signals: thermal skin temperature, ECG, EMG and camera-based rPPG pulse. Each has a plain-language explanation.\n\nUntil the study's own recordings are released, the dashboards show sample data from open datasets. Access to the full dataset goes through a request form and a data use agreement.",
+      "I built a Next.js and React site with one page each for thermal, ECG, EMG and rPPG, with plain-language explanations, plus a request form and a data use agreement. Until the study's recordings are released, it shows samples from open datasets.\n\nI also built Python and Streamlit capture dashboards for an ECG strap, a thermal camera and a pulse oximeter.\n\nWorked with Himanshu Patel.",
     links: [
-      {
-        label: "Code",
-        href: "https://github.com/h4444n55555/Multimodal-Analysis-Dashboards",
-      },
+      { label: "Live site", href: "https://multimodal-analysis-dashboards.vercel.app/" },
+      { label: "Demo video", href: "https://www.youtube.com/watch?v=e6dh0Q-tbj0" },
+      { label: "Code", href: "https://github.com/h4444n55555/Multimodal-Analysis-Dashboards" },
     ],
   },
 ];

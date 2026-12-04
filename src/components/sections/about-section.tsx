@@ -101,7 +101,7 @@ const ENTRIES: Record<string, AboutEntry> = {
       {
         label: "Coursework",
         value:
-          "Machine Learning, Artificial Intelligence, Linear Algebra, Optimization Techniques, Databases, Data Structures and Algorithms, Signals and Systems, Foundation of Computer Systems, Calculus, Differential Equations, HCI and Visualization, Ethics in AI, Deep Learning, Big Data Analytics, MLOps Lab",
+          "Machine Learning, Artificial Intelligence, Speech and Audio Processing, Mathematical Foundation for AI and DE, Linear Algebra, Optimization Methods, Databases, Data Structures and Algorithms, Signals and Systems, Foundation of Computer Systems, AI Systems Programming Lab, Calculus, Differential Equations, HCI and Visualization, Ethics in AI",
       },
     ],
   },
@@ -115,7 +115,7 @@ const ENTRIES: Record<string, AboutEntry> = {
     id: "exp-two",
     heading: "AI & Technology Head, Kshetri Industries",
     meta: "March 2025 – Present · Imphal East, Manipur",
-    body: "Kshetri Industries Pvt. Ltd. is an early-stage food and beverage startup based in Imphal East, Manipur. I'm a co-founder and its AI & Technology Head.\n\nI founded and registered the company, oversee product development and operations, and integrate the technology behind inventory and process management.\n\nOn the product side I use AI and data analysis for development and branding, including Cha-bon, a flagship line of traditional rice-based energy drinks. I also designed, built and maintain the company website.",
+    body: "Kshetri Industries Pvt. Ltd. is an early-stage food and beverage startup based in Imphal East, Manipur. I'm a co-founder and its AI & Technology Head.\n\nI co-founded and registered the company, oversee product development and operations, and integrate the technology behind inventory and process management.\n\nOn the product side I use AI and data analysis for development and branding, including Cha-bon, a flagship line of traditional rice-based energy drinks. I also designed, built and maintain the company website.\n\nThe startup I co-founded won the Emerging Beverage Startup award at the Northeast Entrepreneurs Meet (NEEM) 2026.",
   },
   "exp-three": {
     id: "exp-three",
