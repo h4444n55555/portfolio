@@ -14,16 +14,30 @@ import {
   WebsiteShowcaseDetail,
 } from "@/components/sections/website-showcase";
 import { useReportSelection } from "@/components/ui/selection-context";
-// Loaded only when its project is opened.
-const ScanRig = dynamic(() => import("@/components/figures/aura-screen/scan").then((m) => m.ScanRig), {
+
+// Loaded only when a project is opened. The options are spelled out each time
+// because next/dynamic needs them as literals.
+const ScanFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.ScanFigure), {
   ssr: false,
-  loading: () => <div className="aspect-[8/5] w-full" />,
+  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
+});
+const RoomsFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.RoomsFigure), {
+  ssr: false,
+  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
+});
+const WordFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.WordFigure), {
+  ssr: false,
+  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
+});
+const TracesFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.TracesFigure), {
+  ssr: false,
+  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
 });
 
 const COURSE_PROJECTS: ProjectEntry[] = [
   {
     id: "aura-screen",
-    figure: ScanRig,
+    figure: ScanFigure,
     title: "Aura Screen",
     tagline: "Contactless health screening app, with Himanshu",
     period: "2026",
@@ -35,6 +49,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
   },
   {
     id: "vln",
+    figure: RoomsFigure,
     title: "Vision-Language Navigation",
     tagline: "CLIP-based navigation agent in the Habitat Simulator",
     period: "2026",
@@ -48,6 +63,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
   },
   {
     id: "riscv-assembler",
+    figure: WordFigure,
     title: "64-bit RISC-V Assembler",
     tagline: "Two-pass RV64I assembler in C, with Ravikant Sharma",
     period: "2026",
@@ -58,6 +74,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
   },
   {
     id: "mmac-dashboards",
+    figure: TracesFigure,
     title: "MMAC Study Hub",
     tagline: "Preview and request data from a multimodal affective computing study",
     period: "2026",

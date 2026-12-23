@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import { CornerCat } from "@/components/ui/corner-cat";
 import { StickerWall, type StickerSpec } from "@/components/ui/sticker-wall";
 import { FooterHeading } from "@/components/ui/footer-heading";
@@ -153,6 +154,16 @@ export const SiteFooter: React.FC = () => {
                 <p className="mt-4 ml-8 max-w-sm font-serif text-[15px] leading-relaxed text-neutral-600">
                   Thanks for making it this far.
                 </p>
+
+                <Link
+                  href="/notes"
+                  className="group mt-6 ml-8 inline-flex items-center gap-2 border border-neutral-300 bg-white px-4 py-2.5 font-mono text-xs tracking-wide text-neutral-700 uppercase transition-colors hover:border-neutral-900 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                >
+                  Read my research notes
+                  <span aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1">
+                    →
+                  </span>
+                </Link>
               </div>
 
               <div className="flex flex-wrap items-start gap-x-8 gap-y-5 lg:justify-end">

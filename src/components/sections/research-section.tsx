@@ -10,9 +10,9 @@ import {
 import { useReportSelection } from "@/components/ui/selection-context";
 
 // Loaded only when its project is opened.
-const SubspaceRig = dynamic(() => import("@/components/figures/subspace-rig/rig").then((m) => m.SubspaceRig), {
+const ProjectFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.ProjectFigure), {
   ssr: false,
-  loading: () => <div className="aspect-[8/5] w-full" />,
+  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
 });
 
 /**
@@ -51,7 +51,7 @@ const CURRENT: ProjectEntry[] = [
 const PROJECTS: ProjectEntry[] = [
   {
     id: "whispr-hallucinations",
-    figure: SubspaceRig,
+    figure: ProjectFigure,
     title: "Reducing Hallucinated Transcripts in Whisper via Hallucination Space Projection",
     listTitle: "Whisper Hallucinations",
     tagline: "Training-free fix for Whisper inventing text on non-speech audio",
