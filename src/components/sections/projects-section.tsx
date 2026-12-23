@@ -72,6 +72,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
       "Translate RV64I base integer assembly into machine code. Built with Ravikant Sharma.",
     approach:
       "A two-pass assembler written in C. The first pass builds the symbol table and resolves labels, and the second encodes each instruction into binary.\n\nIts output mirrors the Venus simulator, which made it easy to check against a known reference.",
+    links: [{ label: "Code", href: "https://github.com/thyravikant/RISC-V-Assembler-64bit-" }],
   },
   {
     id: "mmac-dashboards",
