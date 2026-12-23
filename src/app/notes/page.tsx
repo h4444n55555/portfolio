@@ -15,7 +15,7 @@ const CODE = "rounded bg-black/5 px-1 py-0.5 font-mono text-[0.85em]";
 export default function NotesPage() {
   return (
     <>
-      <main className="mx-auto w-full max-w-2xl px-6 pt-16 pb-10 text-black">
+      <main className="mx-auto w-full max-w-2xl px-6 pt-16 pb-10 font-serif text-black">
         <a href="/" className="font-mono text-xs uppercase tracking-wide text-black/50">
           ← Back
         </a>
