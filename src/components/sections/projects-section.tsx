@@ -21,7 +21,7 @@ const ScanFigure = dynamic(() => import("@/components/figures/hairline/hairline-
   ssr: false,
   loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
 });
-const RoomsFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.RoomsFigure), {
+const MazeFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.MazeFigure), {
   ssr: false,
   loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
 });
@@ -49,7 +49,7 @@ const COURSE_PROJECTS: ProjectEntry[] = [
   },
   {
     id: "vln",
-    figure: RoomsFigure,
+    figure: MazeFigure,
     title: "Vision-Language Navigation",
     tagline: "CLIP-based navigation agent in the Habitat Simulator",
     period: "2026",
