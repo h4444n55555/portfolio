@@ -33,6 +33,7 @@ export function PixelRoom({ className }: { className?: string }) {
     let raf = 0;
     let last = 0;
     let seen = false;
+    let fitting = 0;
 
     const paint = (now: number) =>
       draw(canvas, {
@@ -72,7 +73,12 @@ export function PixelRoom({ className }: { className?: string }) {
       } else raf = requestAnimationFrame(loop);
     };
 
-    const resize = new ResizeObserver(fit);
+    fit();
+    // Fitting changes the box's own height, so it waits for the next frame.
+    const resize = new ResizeObserver(() => {
+      cancelAnimationFrame(fitting);
+      fitting = requestAnimationFrame(fit);
+    });
     resize.observe(box);
     const view = new IntersectionObserver(([entry]) => {
       seen = entry.isIntersecting;
@@ -83,6 +89,7 @@ export function PixelRoom({ className }: { className?: string }) {
 
     return () => {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(fitting);
       window.clearInterval(minute);
       resize.disconnect();
       view.disconnect();

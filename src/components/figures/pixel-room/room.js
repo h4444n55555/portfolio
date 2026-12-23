@@ -53,7 +53,7 @@ function shadow(cx, cy, rx, ry, k) {
     const i = (y * W + X) * 3; col[i] *= k; col[i + 1] *= k; col[i + 2] *= k;
   }
 }
-const GLYPH = { l: "4 4 4 4 7", o: "7 5 5 5 7", s: "7 4 7 1 7", e: "7 4 6 4 7", p: "7 5 7 4 4", c: "7 4 4 4 7", h: "5 5 7 5 5", t: "7 2 2 2 2", r: "7 5 6 5 5", a: "7 5 7 5 5", i: "2 2 2 2 2", n: "7 5 5 5 5", y: "5 5 7 2 2", ".": "0 0 0 0 2", 0: "7 5 5 5 7", 1: "2 6 2 2 7", 2: "7 1 7 4 7", 3: "7 1 7 1 7", 4: "5 5 7 1 1", 5: "7 4 7 1 7", 6: "7 4 7 5 7", 7: "7 1 1 1 1", 8: "7 5 7 5 7", 9: "7 5 7 1 7" };
+const GLYPH = { l: "4 4 4 4 7", o: "7 5 5 5 7", s: "7 4 7 1 7", e: "7 4 6 4 7", p: "7 5 7 4 4", c: "7 4 4 4 7", h: "5 5 7 5 5", t: "7 2 2 2 2", r: "7 5 6 5 5", a: "7 5 7 5 5", i: "2 2 2 2 2", n: "7 5 5 5 5", y: "5 5 7 2 2", x: "5 5 2 5 5", ".": "0 0 0 0 2", 0: "7 5 5 5 7", 1: "2 6 2 2 7", 2: "7 1 7 4 7", 3: "7 1 7 1 7", 4: "5 5 7 1 1", 5: "7 4 7 1 7", 6: "7 4 7 5 7", 7: "7 1 1 1 1", 8: "7 5 7 5 7", 9: "7 5 7 1 7" };
 function text(s, x, y, c) { for (const ch of s) { const g = GLYPH[ch]; if (g) g.split(" ").forEach((r, j) => { for (let i = 0; i < 3; i++) if (+r >> (2 - i) & 1) px(x + i, y + j, c); }); x += ch === "." ? 3 : 4; } }
 
 // --- time of day: hour, sky top, sky bottom, light on things, daylight ---
@@ -179,11 +179,11 @@ function cat(x, y, t) {
 
 // --- the PC: glass-sided case turned to show the water loop, RAM, pump and GPU ---
 const hue = (h, l = 1) => { h = mod(h, 1) * 6; const f = (n) => { const k = mod(n + h, 6); return clamp(Math.min(k, 4 - k), 0, 1); }; return [f(5), f(3), f(1)].map((v) => (255 - v * 215) * l); };
-function ring(cx, cy, rx, ry, t, h, spin) { // a fan: lit ring, dark hub, turning blades
-  oval(cx, cy, rx, ry, "#0c0f17");
-  for (let k = 0; k < 3; k++) { const a = t * spin + k * 2.094; for (let q = 1; q < 8; q++) px(cx + Math.cos(a + q * .07) * rx * q / 9, cy + Math.sin(a + q * .07) * ry * q / 9, "#566078"); }
-  const n = Math.ceil((rx + ry) * 5); for (let a = 0; a < n; a++) px(cx + Math.cos(a / n * 6.283) * rx, cy + Math.sin(a / n * 6.283) * ry, hue(h + Math.abs(mod(a / n - t * .2, 1) - .5) * .34));
-  px(cx, cy, "#aab4cc");
+// A fan behind mesh: a faint rim with two lit specks chasing each other round it.
+function fan(cx, cy, rx, ry, t, h, spin) {
+  const n = Math.ceil((rx + ry) * 5);
+  for (let a = 0; a < n; a++) px(cx + Math.cos(a / n * 6.283) * rx, cy + Math.sin(a / n * 6.283) * ry, hue(h, .34));
+  for (let k = 0; k < 2; k++) for (let q = 0; q < 2; q++) { const a = t * spin + k * Math.PI - q * .38; px(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, hue(h, q ? .7 : 1)); }
 }
 function pc(t) {
   const x0 = 41, x1 = 87, y0 = 103, y1 = 142, h = .64 + .16 * Math.sin(t * .22); // lights drift together from cyan through blue to pink
@@ -192,27 +192,30 @@ function pc(t) {
   rect(44, 142, 6, 2, "#0d0f14"); rect(78, 142, 6, 2, "#0d0f14"); rect(31, 139, 4, 2, "#0d0f14");
   poly([[30, 99], [76, 99], [x1, y0], [x0, y0]], "#343945"); for (let i = 0; i < 9; i++) limb([[38 + i * 4.4, 100], [42 + i * 4.4, 102]], .4, .4, "#15181f"); // vented top
   poly([[30, 99], [x0, y0], [x0, y1], [30, 138]], "#171a22"); for (let i = 0; i < 12; i++) px(30 + i, 99 + i * .36, "#6a7285");
-  em = 1; for (let k = 0; k < 3; k++) ring(35.5, 107.5 + k * 11.8, 3.7, 5, t, h + k * .06, 5); em = 0; // front intake fans
+  em = 1; for (let k = 0; k < 3; k++) fan(35.5, 107.5 + k * 11.8, 3.2, 4.4, t, h + k * .06, 4.4); em = 0; // front intake fans
   rect(x0, y0, x1 - x0, y1 - y0, "#1d2029");
   em = 1; rect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4, "#111522");
   // lit back wall and motherboard
   for (let y = y0 + 2; y < y1 - 2; y++) for (let x = x0 + 2; x < x1 - 2; x++) { const d = Math.hypot((x - 64) / 24, (y - 114) / 17); if (bayer(x, y) < (1 - d) * .8) px(x, y, mixc([17, 21, 34], hue(h + x * .006), .22)); }
-  rect(52, 109, 29, 18, "#1c2233"); for (let i = 0; i < 7; i++) rect(53 + (i * 11) % 24, 110 + i * 2, 4, 1, "#2f3a57"); rect(52, 109, 6, 9, "#3b4256"); rect(52, 109, 6, 1, "#7b86a3"); rect(59, 109, 12, 2, "#3b4256");
+  rect(52, 109, 30, 13, "#1c2233"); for (let i = 0; i < 6; i++) rect(62 + (i * 7) % 17, 110 + i * 2, 3, 1, "#2f3a57"); rect(77, 110, 5, 10, "#3b4256"); for (let i = 0; i < 5; i++) rect(77, 110 + i * 2, 5, 1, "#566078");
   // radiator along the top, three fans lit from the side
   rect(43, 105, 42, 3, "#2b303d"); for (let i = 0; i < 42; i++) if (i % 14 !== 13) px(43 + i, 107, hue(h + i * .006)); for (let i = 0; i < 21; i++) px(43 + i * 2, 105, "#4a5164");
   // memory: four sticks, light running along the tops
-  for (let k = 0; k < 4; k++) { rect(73 + k * 2, 111, 1, 11, "#59627a"); for (let j = 0; j < 4; j++) px(73 + k * 2, 111 + j, hue(h + .12 + k * .05 - j * .03)); }
+  for (let k = 0; k < 4; k++) { rect(54 + k * 2, 110, 1, 9, "#59627a"); for (let j = 0; j < 4; j++) px(54 + k * 2, 110 + j, hue(h + .12 + k * .05 - j * .03)); }
   // reservoir with rising bubbles
   const cool = hue(h + .1), cool2 = mixc(cool, [255, 255, 255], .45);
   rect(45, 109, 5, 21, "#707a90"); rect(46, 111, 3, 17, cool); rect(46, 111, 1, 17, cool2); for (let k = 0; k < 3; k++) px(47 + k % 2, 127 - mod(t * 5 + k * 5.6, 16), "#ffffff"); rect(45, 109, 5, 2, "#c3cbdb"); rect(45, 128, 5, 3, "#c3cbdb");
   // bent tubes, coolant moving through them
   const tube = (p) => { let n = 0; for (let s = 0; s < p.length - 1; s++) { const [a, b] = p[s], [c, d] = p[s + 1], m = Math.max(Math.abs(c - a), Math.abs(d - b)); for (let i = 0; i < m; i++, n++) px(a + (c - a) * i / m, b + (d - b) * i / m, mod(n - Math.floor(t * 9), 7) < 2 ? "#ffffff" : n % 2 ? cool : cool2); } };
-  tube([[50, 113], [56, 113], [56, 116], [60, 116]]); tube([[69, 116], [71, 116], [71, 107]]); tube([[50, 126], [53, 126], [53, 121], [64, 121], [64, 119]]);
+  tube([[50, 120], [69, 120], [69, 118]]); tube([[74, 114], [75, 114], [75, 107]]);
   // pump head on the CPU, with a small temperature screen
-  oval(64.5, 115.5, 4.6, 4.6, "#0a0d14"); for (let a = 0; a < 40; a++) px(64.5 + Math.cos(a / 40 * 6.283) * 4.6, 115.5 + Math.sin(a / 40 * 6.283) * 4.6, hue(h + Math.abs(mod(a / 40 - t * .3, 1) - .5) * .5)); rect(63, 114, 4, 1, "#ffffff"); rect(63, 116, 1 + Math.floor(2 + 1.4 * Math.sin(t)), 1, "#8fe4ff");
-  // graphics card, mounted upright so its three fans face the glass
-  rect(52, 123, 33, 13, "#c9d0dd"); rect(52, 123, 33, 1, "#f6f8fc"); rect(52, 135, 33, 1, "#7e879b"); rect(53, 125, 31, 9, "#2a2f3c"); for (let i = 0; i < 31; i++) px(53 + i, 124, hue(h + Math.abs(mod(i / 31 - t * .15, 1) - .5) * .4));
-  for (let k = 0; k < 3; k++) { const cx = 58 + k * 10.5, cy = 129.5; oval(cx, cy, 4.3, 4.3, "#0c0f17"); for (let q = 0; q < 5; q++) for (let r = 1; r < 5; r++) px(cx + Math.cos(t * 4 + q * 1.257 + r * .16) * r * .85, cy + Math.sin(t * 4 + q * 1.257 + r * .16) * r * .85, "#7d88a2"); px(cx, cy, "#eef2fa"); }
+  oval(69, 114, 4.6, 4.6, "#0a0d14"); for (let a = 0; a < 40; a++) px(69 + Math.cos(a / 40 * 6.283) * 4.6, 114 + Math.sin(a / 40 * 6.283) * 4.6, hue(h + Math.abs(mod(a / 40 - t * .3, 1) - .5) * .5)); rect(67, 113, 4, 1, "#ffffff"); rect(67, 115, 1 + Math.floor(2 + 1.4 * Math.sin(t)), 1, "#8fe4ff");
+  // graphics card, lying flat in its slot: backplate on top, lit logo along the edge, fans facing down
+  rect(52, 122, 33, 1, "#dfe4ee"); rect(52, 123, 33, 9, "#2b303d"); rect(52, 123, 33, 1, "#454c5e"); rect(52, 124, 7, 7, "#a9b1c2"); poly([[59, 124], [62, 124], [59, 131]], "#a9b1c2"); rect(80, 124, 4, 7, "#a9b1c2"); poly([[80, 124], [80, 131], [77, 131]], "#a9b1c2"); rect(84, 121, 1, 13, "#dfe4ee");
+  const beat = .5 + .5 * Math.sin(t * 1.6), green = mixc([104, 214, 0], [160, 255, 40], beat);
+  rect(62, 124, 15, 7, mixc([22, 40, 20], [34, 66, 18], beat)); text("rtx", 64, 125, green);
+  rect(53, 132, 31, 2, "#0b0e15"); for (let k = 0; k < 3; k++) { const c = 58 + k * 10; rect(c - 4, 132, 9, 1, "#1f2533"); for (let q = 0; q < 2; q++) px(c + Math.round(Math.cos(t * 5 + q * 3.1416 + k) * 4), 132, q ? "#6d7891" : "#aeb8ce"); }
+  for (let i = 0; i < 17; i++) if (i % 2 === 0) px(61 + i, 134, mixc([17, 21, 34], green, .22 + .14 * beat)); // logo light catching the shelf below
   // power supply cover, light strip
   rect(43, 136, 42, 4, "#1a1e2a"); for (let i = 0; i < 42; i++) px(43 + i, 139, hue(h + .05 + i * .006)); rect(47, 137, 7, 1, "#5d6780");
   // glass: two soft reflections, bright edges
