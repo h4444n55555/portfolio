@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { MenuIcon } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { CircularText } from "@/components/ui/circular-text";
 import { LiquidGlass } from "@/components/ui/liquid-orb";
 
 const navItems = [
   { label: "Home", href: "#home" },
   { label: "Research", href: "#research" },
-  { label: "Projects", href: "#skills" },
+  { label: "Projects", href: "#projects" },
   { label: "About", href: "#about" },
 ];
 
@@ -57,6 +58,19 @@ const EASE = [0.2, 0.8, 0.3, 1] as const;
 export const SiteDock: React.FC = () => {
   const [open, setOpen] = useState(false);
   const dockRef = useRef<HTMLDivElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+
+  // Keyboard focus follows the card: onto Close when it opens, and back to
+  // the orb when it closes, unless the visitor has already moved elsewhere.
+  useEffect(() => {
+    if (open) closeRef.current?.focus({ preventScroll: true });
+    else if (wasOpen.current && document.activeElement === document.body) {
+      openRef.current?.focus({ preventScroll: true });
+    }
+    wasOpen.current = open;
+  }, [open]);
 
   // Clicking anywhere outside the card — or pressing Escape — closes it.
   // Capture phase, so a page element that stops propagation can't swallow it.
@@ -77,8 +91,11 @@ export const SiteDock: React.FC = () => {
   }, [open]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
-      className="pointer-events-none fixed bottom-8 right-8"
+      className={`pointer-events-none fixed transition-[right,bottom] duration-300 motion-reduce:transition-none sm:right-8 sm:bottom-8 ${
+        open ? "right-4 bottom-4" : "right-0 bottom-0"
+      }`}
       style={{ zIndex: 9999 }}
     >
       {/* Sized to the ring when closed so the orbiting text has room, and to
@@ -102,7 +119,7 @@ export const SiteDock: React.FC = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-none absolute inset-0 text-black"
+              className="pointer-events-none absolute inset-0 hidden text-black sm:block"
               aria-hidden="true"
             >
               <CircularText
@@ -144,24 +161,25 @@ export const SiteDock: React.FC = () => {
                     lands 32px from both edges — clear of the rounded corner
                     and level with the name's first line. */}
                 <button
+                  ref={closeRef}
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close menu"
-                  className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full font-mono text-sm text-black/40 transition-colors hover:bg-white/40 hover:text-black"
+                  className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full font-mono text-sm text-black/70 transition-colors hover:bg-white/40 hover:text-black"
                 >
                   ✕
                 </button>
 
                 <p className="font-serif text-lg font-semibold">Hans Nongmaithem</p>
-                <p className="mt-0.5 font-mono text-xs text-black/50">Undergrad AIDE</p>
+                <p className="mt-0.5 font-mono text-xs text-black/70">Undergrad AIDE</p>
 
-                <nav className="mt-5 flex flex-col gap-1">
+                <nav aria-label="Main" className="mt-4 flex flex-col gap-1">
                   {navItems.map((item) => (
                     <a
                       key={item.label}
                       href={item.href}
                       onClick={() => setOpen(false)}
-                      className="-mx-2 rounded-md px-2 py-1.5 font-mono text-xs uppercase tracking-wide transition-colors hover:bg-white/40"
+                      className="-mx-2 rounded-md px-2 py-2 font-mono text-xs uppercase tracking-wide transition-colors hover:bg-white/40"
                     >
                       {item.label}
                     </a>
@@ -169,7 +187,7 @@ export const SiteDock: React.FC = () => {
                   <a
                     href="/notes"
                     onClick={() => setOpen(false)}
-                    className="-mx-2 rounded-md px-2 py-1.5 font-mono text-xs uppercase tracking-wide transition-colors hover:bg-white/40"
+                    className="-mx-2 rounded-md px-2 py-2 font-mono text-xs uppercase tracking-wide transition-colors hover:bg-white/40"
                   >
                     Research notes
                   </a>
@@ -197,14 +215,19 @@ export const SiteDock: React.FC = () => {
 
           {!open && (
             <button
+              ref={openRef}
               type="button"
               onClick={() => setOpen(true)}
-              aria-label="Open contact and navigation"
-              className="pointer-events-auto absolute inset-0 cursor-pointer"
-            />
+              aria-label="Open menu and contact links"
+              aria-expanded={false}
+              className="pointer-events-auto absolute inset-0 flex cursor-pointer items-center justify-center rounded-full text-black"
+            >
+              <MenuIcon className="size-6" strokeWidth={1.6} aria-hidden="true" />
+            </button>
           )}
         </motion.div>
       </motion.div>
     </div>
+    </MotionConfig>
   );
 };

@@ -71,10 +71,13 @@ export const Tree: React.FC<TreeProps> = ({
         <button
           type="button"
           disabled={disabled}
+          aria-expanded={folder ? isOpen : undefined}
+          aria-current={isSelected || undefined}
+          data-selected={isSelected}
           onClick={() => handleSelect(el)}
           style={{ paddingLeft: `${depth * 1.1 + 0.5}rem` }}
           className={cn(
-            "flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono text-sm transition-colors",
+            "flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left font-mono text-sm transition-colors focus-visible:-outline-offset-2",
             disabled
               ? "cursor-not-allowed opacity-50"
               : "cursor-pointer hover:bg-tint-hover",
@@ -98,7 +101,7 @@ export const Tree: React.FC<TreeProps> = ({
             className="grid transition-[grid-template-rows] duration-200 ease-in-out"
             style={{ gridTemplateRows: isOpen ? "1fr" : "0fr" }}
           >
-            <ul className="overflow-hidden">
+            <ul className="overflow-hidden" inert={!isOpen}>
               {el.children.map((child) => renderNode(child, depth + 1))}
             </ul>
           </div>

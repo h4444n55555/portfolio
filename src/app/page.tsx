@@ -28,7 +28,7 @@ export default function Home() {
               the neuron shows through both. */}
           <SelectionProvider>
             <div className="relative isolate">
-              <NeuronBackdrop sectionIds={["research", "skills"]} />
+              <NeuronBackdrop sectionIds={["research", "projects"]} />
 
               <PaperSection
                 id="research"
@@ -40,7 +40,7 @@ export default function Home() {
               </PaperSection>
 
               <PaperSection
-                id="skills"
+                id="projects"
                 index="II."
                 title="Other Projects"
                 className="relative z-10"

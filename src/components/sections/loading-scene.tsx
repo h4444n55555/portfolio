@@ -83,7 +83,7 @@ export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
       </Terminal>
 
       <p className="absolute bottom-8 font-mono text-xs text-muted-foreground">
-        press any key or click to skip
+        press any key or tap to skip
       </p>
     </div>
   );

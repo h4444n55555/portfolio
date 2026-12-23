@@ -1,19 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
-import dynamic from "next/dynamic";
+import React, { useRef, useState } from "react";
 import {
   ProjectRow,
   ProjectDetail,
   type ProjectEntry,
 } from "@/components/sections/project-entry";
+import { DetailPane } from "@/components/ui/detail-pane";
 import { useReportSelection } from "@/components/ui/selection-context";
-
-// Loaded only when its project is opened.
-const ProjectFigure = dynamic(() => import("@/components/figures/hairline/hairline-figure").then((m) => m.ProjectFigure), {
-  ssr: false,
-  loading: () => <div className="aspect-[5/4] w-full max-w-[34rem]" />,
-});
 
 /**
  * Ongoing work. The wearable pre-screening entry is kept deliberately high
@@ -51,7 +45,6 @@ const CURRENT: ProjectEntry[] = [
 const PROJECTS: ProjectEntry[] = [
   {
     id: "whispr-hallucinations",
-    figure: ProjectFigure,
     title: "Reducing Hallucinated Transcripts in Whisper via Hallucination Space Projection",
     listTitle: "Whisper Hallucinations",
     tagline: "Training-free fix for Whisper inventing text on non-speech audio",
@@ -81,6 +74,7 @@ const PROJECTS: ProjectEntry[] = [
 
 export const ResearchSection: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLElement>(null);
   const selected = [...CURRENT, ...PROJECTS].find((p) => p.id === selectedId) ?? null;
 
   // Lets the shared backdrop know whether this section is open.
@@ -90,6 +84,7 @@ export const ResearchSection: React.FC = () => {
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
       {/* Left: project list */}
       <nav
+        ref={listRef}
         aria-label="Research projects"
         className="lg:border-r lg:border-border lg:pr-10"
       >
@@ -134,7 +129,9 @@ export const ResearchSection: React.FC = () => {
 
       {/* Right: detail pane for the selected project, or an idle prompt
           when nothing's picked yet. */}
-      <ProjectDetail entry={selected} />
+      <DetailPane selectedId={selectedId} listRef={listRef} sideBySide="lg">
+        <ProjectDetail entry={selected} />
+      </DetailPane>
     </div>
   );
 };

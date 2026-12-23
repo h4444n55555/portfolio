@@ -49,7 +49,7 @@ export const Hero: React.FC = () => {
               <br />
               worth figuring out.
             </p>
-            <p className="max-w-xl font-serif text-lg leading-relaxed text-foreground/55 italic md:text-2xl">
+            <p className="max-w-xl font-serif text-lg leading-relaxed text-foreground/65 italic md:text-2xl">
               I build, experiment, and research around AI and machine learning.
             </p>
           </div>
@@ -60,9 +60,9 @@ export const Hero: React.FC = () => {
           caption below: changing one must not move the other. Outside the
           parallax so it stays put like a nav bar rather than drifting. */}
       <div className="absolute top-0 left-0 z-20 px-6 pt-8 md:px-10 lg:px-16">
-        <span className="font-serif text-lg font-semibold tracking-tight text-foreground">
+        <h1 className="font-serif text-lg font-semibold tracking-tight text-foreground">
           Hans Nongmaithem
-        </span>
+        </h1>
       </div>
 
       {/* The plate — the figures the page scrolls under. Owned by the

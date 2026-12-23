@@ -2,7 +2,6 @@
 
 import React from "react";
 import HL from "./kernel";
-import project from "./project";
 import maze from "./maze";
 import scan from "./scan";
 import traces from "./traces";
@@ -73,4 +72,3 @@ export const ScanFigure = host(scan);
 export const MazeFigure = host(maze);
 export const WordFigure = host(word);
 export const TracesFigure = host(traces);
-export const ProjectFigure = host(project);

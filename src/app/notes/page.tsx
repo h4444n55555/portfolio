@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PixelRoom } from "@/components/figures/pixel-room/pixel-room";
 
 export const metadata: Metadata = {
@@ -16,9 +17,9 @@ export default function NotesPage() {
   return (
     <>
       <main className="mx-auto w-full max-w-2xl px-6 pt-16 pb-10 font-serif text-black">
-        <a href="/" className="font-mono text-xs uppercase tracking-wide text-black/50">
-          ← Back
-        </a>
+        <Link href="/" className="inline-block py-2 font-mono text-xs uppercase tracking-wide text-black/60 hover:text-black">
+          ← Back to portfolio
+        </Link>
 
         <h1 className="mt-6 font-serif text-4xl font-semibold">Research notes</h1>
         <p className={P}>
@@ -158,7 +159,7 @@ export default function NotesPage() {
           </p>
         </section>
 
-        <p className="mt-16 border-t border-black/10 pt-6 font-mono text-xs text-black/40">
+        <p className="mt-16 border-t border-black/10 pt-6 font-mono text-xs text-black/60">
           More sections on the way.
         </p>
       </main>

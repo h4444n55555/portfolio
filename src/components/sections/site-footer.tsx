@@ -7,7 +7,7 @@ import { HoloSticker } from "@/components/ui/holo-sticker";
 
 const navItems = [
   { label: "Research", href: "#research" },
-  { label: "Projects", href: "#skills" },
+  { label: "Projects", href: "#projects" },
   { label: "About", href: "#about" },
 ];
 

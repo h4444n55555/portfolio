@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ import {
   WEBSITES,
   WebsiteShowcaseDetail,
 } from "@/components/sections/website-showcase";
+import { DetailPane } from "@/components/ui/detail-pane";
 import { useReportSelection } from "@/components/ui/selection-context";
 
 // Loaded only when a project is opened. The options are spelled out each time
@@ -94,6 +95,7 @@ const WEBSITE_IDS = new Set(WEBSITES.map((site) => site.id));
 
 export const ProjectsSection: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLElement>(null);
   const [websitesOpen, setWebsitesOpen] = useState(true);
 
   const selectedWebsite = WEBSITES.find((w) => w.id === selectedId) ?? null;
@@ -112,6 +114,7 @@ export const ProjectsSection: React.FC = () => {
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
       {/* Left: grouped project list */}
       <nav
+        ref={listRef}
         aria-label="Other projects"
         className="lg:border-r lg:border-border lg:pr-10"
       >
@@ -122,7 +125,7 @@ export const ProjectsSection: React.FC = () => {
               type="button"
               onClick={() => setWebsitesOpen((open) => !open)}
               aria-expanded={websitesOpen}
-              className="flex w-full items-center gap-2 border-t border-dashed border-border px-2 py-3 text-left transition-colors hover:bg-tint-hover"
+              className="flex w-full items-center gap-2 border-t border-dashed border-border px-2 py-3 text-left transition-colors hover:bg-tint-hover focus-visible:-outline-offset-2"
             >
               <ChevronRightIcon
                 className={cn(
@@ -142,32 +145,16 @@ export const ProjectsSection: React.FC = () => {
               className="grid transition-[grid-template-rows] duration-200 ease-in-out"
               style={{ gridTemplateRows: websitesOpen ? "1fr" : "0fr" }}
             >
-              <div className="overflow-hidden">
+              <div className="overflow-hidden" inert={!websitesOpen}>
                 <ul className="flex flex-col">
                   {WEBSITES.map((site) => (
                     <li key={site.id}>
-                      <button
-                        type="button"
-                        onClick={() => toggleSelect(site.id)}
-                        aria-current={site.id === selectedId}
-                        style={{ paddingLeft: "2.25rem" }}
-                        className={cn(
-                          "flex w-full items-baseline gap-4 border-t border-dashed border-border px-2 py-3 text-left transition-colors",
-                          site.id === selectedId
-                            ? "bg-tint-active/60"
-                            : "hover:bg-tint-hover",
-                        )}
-                      >
-                        <span className="min-w-0 truncate font-mono text-xs font-semibold tracking-wide uppercase">
-                          {site.title}
-                        </span>
-                        <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-                          {site.description}
-                        </span>
-                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                          {site.period}
-                        </span>
-                      </button>
+                      <ProjectRow
+                        entry={site}
+                        isActive={site.id === selectedId}
+                        onToggle={() => toggleSelect(site.id)}
+                        depth={1.8}
+                      />
                     </li>
                   ))}
                 </ul>
@@ -190,14 +177,16 @@ export const ProjectsSection: React.FC = () => {
 
       {/* Right: video showcase for a selected website, essay detail for a
           selected startup/course project, or an idle state. */}
-      {selectedId && WEBSITE_IDS.has(selectedId) ? (
-        <WebsiteShowcaseDetail entry={selectedWebsite} />
-      ) : (
-        <ProjectDetail
-          entry={selectedProject}
-          idleLabel="select a project to inspect"
-        />
-      )}
+      <DetailPane selectedId={selectedId} listRef={listRef} sideBySide="lg">
+        {selectedId && WEBSITE_IDS.has(selectedId) ? (
+          <WebsiteShowcaseDetail entry={selectedWebsite} />
+        ) : (
+          <ProjectDetail
+            entry={selectedProject}
+            idleLabel="select a project to inspect"
+          />
+        )}
+      </DetailPane>
     </div>
   );
 };

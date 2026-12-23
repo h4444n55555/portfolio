@@ -18,7 +18,7 @@ export type ProjectEntry = {
 };
 
 type ProjectRowProps = {
-  entry: ProjectEntry;
+  entry: Pick<ProjectEntry, "title" | "listTitle" | "tagline" | "period">;
   isActive: boolean;
   onToggle: () => void;
   /** Indents nested rows (e.g. inside a collapsible group). */
@@ -26,7 +26,8 @@ type ProjectRowProps = {
 };
 
 /**
- * A single clickable table row — name / tagline / year, dashed top border —
+ * A single clickable table row: name and year, with the tagline in full on
+ * its own line so it is never cut off. Dashed top border,
  * shared between Research and Projects so both stay visually identical.
  */
 export const ProjectRow: React.FC<ProjectRowProps> = ({
@@ -39,21 +40,22 @@ export const ProjectRow: React.FC<ProjectRowProps> = ({
     <button
       type="button"
       onClick={onToggle}
-      aria-current={isActive}
+      aria-expanded={isActive}
+      data-selected={isActive}
       style={depth ? { paddingLeft: `${depth * 1.25}rem` } : undefined}
       className={cn(
-        "flex w-full items-baseline gap-4 border-t border-dashed border-border px-2 py-3 text-left transition-colors",
+        "block w-full border-t border-dashed border-border px-2 py-3 text-left transition-colors focus-visible:-outline-offset-2",
         isActive ? "bg-tint-active/60" : "hover:bg-tint-hover"
       )}
     >
-      <span className="min-w-0 truncate font-mono text-xs font-semibold tracking-wide uppercase">
-        {entry.listTitle ?? entry.title}
+      <span className="flex items-baseline justify-between gap-4 font-mono text-xs">
+        <span className="min-w-0 font-semibold tracking-wide uppercase">
+          {entry.listTitle ?? entry.title}
+        </span>
+        <span className="shrink-0 text-muted-foreground">{entry.period}</span>
       </span>
-      <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
+      <span className="mt-1 block font-mono text-xs leading-relaxed text-muted-foreground">
         {entry.tagline}
-      </span>
-      <span className="shrink-0 font-mono text-xs text-muted-foreground">
-        {entry.period}
       </span>
     </button>
   );
@@ -90,7 +92,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
         <p>
           <span className="select-none">&gt; </span>
           {idleLabel}
-          <span className="ml-0.5 inline-block h-[1em] w-[0.5ch] translate-y-[0.15em] animate-pulse bg-muted-foreground align-middle" />
+          <span className="ml-0.5 inline-block h-[1em] w-[0.5ch] translate-y-[0.15em] animate-pulse motion-reduce:animate-none bg-muted-foreground align-middle" />
         </p>
       </div>
     );
@@ -122,11 +124,13 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
       </div>
 
       {entry.links && entry.links.length > 0 && (
-        <div className="mt-8 flex gap-4 font-mono text-sm">
+        <div className="mt-8 flex flex-wrap gap-x-4 gap-y-2 font-mono text-sm">
           {entry.links.map((link) => (
             <a
               key={link.label}
               href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
               className="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
             >
               {link.label} ↗

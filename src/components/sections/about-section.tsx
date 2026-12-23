@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { DatabaseIcon } from "lucide-react";
+import { DetailPane } from "@/components/ui/detail-pane";
 import { Tree, type TreeViewElement } from "@/components/ui/file-tree";
 
 type AboutEntry = {
@@ -153,12 +154,13 @@ const DEFAULT_ID = "edu-degree";
 
 export const AboutSection: React.FC = () => {
   const [selectedId, setSelectedId] = useState(DEFAULT_ID);
+  const treeRef = useRef<HTMLDivElement>(null);
   const entry = ENTRIES[selectedId] ?? ENTRIES[DEFAULT_ID];
 
   return (
     <div className="grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] md:gap-14">
       {/* Left: file tree */}
-      <div className="md:border-r md:border-border md:pr-10">
+      <div ref={treeRef} className="md:border-r md:border-border md:pr-10">
         <Tree
           elements={ELEMENTS}
           initialSelectedId={DEFAULT_ID}
@@ -170,76 +172,78 @@ export const AboutSection: React.FC = () => {
       </div>
 
       {/* Right: detail pane for the selected entry */}
-      <article
-        key={entry.id}
-        className="font-serif text-[17px] leading-relaxed text-foreground/90"
-      >
-        <h3 className="font-serif text-2xl font-semibold tracking-tight">
-          {entry.heading}
-        </h3>
-        {entry.meta && (
-          <p className="mt-1 font-mono text-xs text-muted-foreground">{entry.meta}</p>
-        )}
-        {entry.facts && (
-          <dl className="mt-6 border-t border-dashed border-border">
-            {entry.facts.map((fact) => (
-              <div
-                key={fact.label}
-                className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-dashed border-border py-3"
+      <DetailPane selectedId={selectedId} listRef={treeRef} sideBySide="md">
+        <article
+          key={entry.id}
+          className="font-serif text-[17px] leading-relaxed text-foreground/90"
+        >
+          <h3 className="font-serif text-2xl font-semibold tracking-tight">
+            {entry.heading}
+          </h3>
+          {entry.meta && (
+            <p className="mt-1 font-mono text-xs text-muted-foreground">{entry.meta}</p>
+          )}
+          {entry.facts && (
+            <dl className="mt-6 border-t border-dashed border-border">
+              {entry.facts.map((fact) => (
+                <div
+                  key={fact.label}
+                  className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 border-b border-dashed border-border py-3"
+                >
+                  <dt className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                    {fact.label}
+                  </dt>
+                  <dd className="text-[16px] leading-snug text-foreground">{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {entry.body?.split("\n\n").map((paragraph, index) => (
+            <p key={index} className="mt-4">
+              {paragraph}
+            </p>
+          ))}
+          {entry.skills && (
+            <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+              {entry.skills.map((skill) => (
+                <li
+                  key={skill.name}
+                  className="group flex h-20 flex-col items-center justify-center gap-2 px-2 text-center"
+                >
+                  {skill.icon === "sql" ? (
+                    <DatabaseIcon className="size-7 text-foreground" strokeWidth={1.4} />
+                  ) : skill.icon ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/skills/${skill.icon}.svg`}
+                      alt=""
+                      className="size-7 transition-transform duration-200 group-hover:scale-110"
+                      loading="lazy"
+                    />
+                  ) : null}
+                  <span className="font-mono text-[11px] tracking-wide text-muted-foreground">{skill.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {entry.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={entry.image.src} alt={entry.image.alt} className="mt-5 w-full" loading="lazy" />
+          )}
+          {entry.link && (
+            <p className="mt-4 font-mono text-sm">
+              <a
+                href={entry.link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
               >
-                <dt className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
-                  {fact.label}
-                </dt>
-                <dd className="text-[16px] leading-snug text-foreground">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {entry.body?.split("\n\n").map((paragraph, index) => (
-          <p key={index} className="mt-4">
-            {paragraph}
-          </p>
-        ))}
-        {entry.skills && (
-          <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-            {entry.skills.map((skill) => (
-              <li
-                key={skill.name}
-                className="group flex h-20 flex-col items-center justify-center gap-2 px-2 text-center"
-              >
-                {skill.icon === "sql" ? (
-                  <DatabaseIcon className="size-7 text-foreground" strokeWidth={1.4} />
-                ) : skill.icon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`/skills/${skill.icon}.svg`}
-                    alt=""
-                    className="size-7 transition-transform duration-200 group-hover:scale-110"
-                    loading="lazy"
-                  />
-                ) : null}
-                <span className="font-mono text-[11px] tracking-wide text-muted-foreground">{skill.name}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {entry.image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={entry.image.src} alt={entry.image.alt} className="mt-5 w-full" loading="lazy" />
-        )}
-        {entry.link && (
-          <p className="mt-4 font-mono text-sm">
-            <a
-              href={entry.link.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
-            >
-              {entry.link.label} ↗
-            </a>
-          </p>
-        )}
-      </article>
+                {entry.link.label} ↗
+              </a>
+            </p>
+          )}
+        </article>
+      </DetailPane>
     </div>
   );
 };
