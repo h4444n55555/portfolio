@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { DatabaseIcon } from "lucide-react";
+import { DatabaseIcon, FileSearchIcon } from "lucide-react";
 import { DetailPane } from "@/components/ui/detail-pane";
 import { Tree, type TreeViewElement } from "@/components/ui/file-tree";
 
@@ -18,20 +18,28 @@ type AboutEntry = {
 };
 
 /** A skill is shown as its logo; the few without one are just named. */
-type Skill = { name: string; icon?: string | "sql" };
+type Skill = { name: string; icon?: string | "sql" | "rag" };
 
 const SKILLS: Skill[] = [
   { name: "Python", icon: "python" },
   { name: "C", icon: "c" },
   { name: "SQL", icon: "sql" },
   { name: "PyTorch", icon: "pytorch" },
+  { name: "scikit-learn", icon: "scikitlearn" },
+  { name: "OpenCV", icon: "opencv" },
+  { name: "NumPy", icon: "numpy" },
+  { name: "SciPy", icon: "scipy" },
   { name: "Pandas", icon: "pandas" },
+  { name: "Local LLMs", icon: "ollama" },
+  { name: "RAG", icon: "rag" },
+  { name: "Streamlit", icon: "streamlit" },
   { name: "FastAPI", icon: "fastapi" },
   { name: "React", icon: "react" },
   { name: "Next.js", icon: "nextjs" },
   { name: "TypeScript", icon: "typescript" },
   { name: "Tailwind", icon: "tailwindcss" },
   { name: "MongoDB", icon: "mongodb" },
+  { name: "Docker", icon: "docker" },
   { name: "Git", icon: "git" },
   { name: "Claude Code", icon: "claude" },
 ];
@@ -110,7 +118,7 @@ const ENTRIES: Record<string, AboutEntry> = {
     id: "exp-one",
     heading: "Research Intern (ML & NLP), IIT Ropar",
     meta: "June – July 2026 · Advisor: Dr. Loitongbam Gyanendro Singh",
-    body: "From June to July 2026 I was a research intern in machine learning and NLP at IIT Ropar, advised by Dr. Loitongbam Gyanendro Singh.\n\nThe work was on sentence embeddings: analysing models that embed several languages, and implementing NLP algorithms that evaluate embedding performance across diverse linguistic datasets.",
+    body: "From June to July 2026 I was a research intern in machine learning and NLP at IIT Ropar, advised by Dr. Loitongbam Gyanendro Singh.\n\nThe work was on sentence embeddings: evaluating multilingual models trained with a contrastive loss across diverse linguistic datasets, then extending the embeddings to machine translation for low-resource languages.",
   },
   "exp-two": {
     id: "exp-two",
@@ -146,7 +154,7 @@ const ENTRIES: Record<string, AboutEntry> = {
   "interests-file": {
     id: "interests-file",
     heading: "Hi, I'm Hans",
-    body: "I'm from Shillong, Meghalaya, and I'm now studying at IIT Ropar, where I'm an active member of the campus weightlifting club at IIT Ropar. Lifting is the part of the day I don't negotiate with.\n\nI enjoy building PCs, picking the parts and putting the whole thing together. I also trade CS2 skins now and then, and I like seeing how that market moves.\n\nOutside that I like travelling, good food, and frontend design, which is as much a hobby as a job for me.",
+    body: "I'm from Shillong, Meghalaya, and I'm now studying at IIT Ropar, where I'm an active member of the campus weightlifting club. I've represented the institute in Olympic weightlifting at the Inter IIT Sports Meet. Lifting is the part of the day I don't negotiate with.\n\nI enjoy building PCs, picking the parts and putting the whole thing together. I also trade CS2 skins now and then, and I like seeing how that market moves.\n\nOutside that I like travelling, good food, and frontend design, which is as much a hobby as a job for me.",
   },
 };
 
@@ -212,6 +220,8 @@ export const AboutSection: React.FC = () => {
                 >
                   {skill.icon === "sql" ? (
                     <DatabaseIcon className="size-7 text-foreground" strokeWidth={1.4} />
+                  ) : skill.icon === "rag" ? (
+                    <FileSearchIcon className="size-7 text-foreground" strokeWidth={1.4} />
                   ) : skill.icon ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

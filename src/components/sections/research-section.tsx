@@ -38,7 +38,7 @@ const CURRENT: ProjectEntry[] = [
     problem:
       "Many people only learn they needed a clinical check-up after the fact, while others pay for check-ups they didn't need.\n\nConsumer wearables already record heart rate and related signals every day, which could help decide who should be seen first.",
     approach:
-      "This is ongoing. I'm reviewing what published work reports for heart-rate and HRV tasks on public wearable datasets, and how far those numbers can be trusted, so that my own models have honest baselines to beat.\n\nIn parallel I'm designing an explainable decision layer for multimodal sensor evidence. Code works out the findings and a cautious suggestion (refer, don't refer, or repeat the scan), and a language model only words them.\n\nIt is a triage aid, never a diagnosis.",
+      "I built an 8-step pipeline and ran it end to end on smartwatch data (heart rate, HRV, sleep and activity) from 120 people in two public datasets. It turns those signals into a flag for whether someone should get a check-up.\n\nA language model running locally suggests possible causes, and any cause the evidence doesn't support is thrown out. The model never decides the flag itself.\n\nA manuscript is under review, and the work is ongoing.\n\nIt is a triage aid, never a diagnosis.",
   },
 ];
 
@@ -52,11 +52,12 @@ const PROJECTS: ProjectEntry[] = [
     problem:
       "Whisper's decoder can produce fluent but invented text, like \"thank you\" or \"thanks for watching\", when a clip has no speech at all. The right transcript there is empty, so any output is a hallucination.\n\nThe question is how much a fix reduces this, and what it costs on real speech.",
     approach:
-      "A re-implementation of hallucination space projection (Abbasihafshejani and Jadliwala, 2026). Whisper is run on non-speech clips, and its decoder hidden states are split into those that hallucinate and those that stay correctly empty. An SVD of their difference gives a small subspace.\n\nAt inference the hidden state is pushed out of that subspace, which raises Whisper's own no-speech probability so its standard threshold rejects the output. It needs no retraining, voice activity detector or phrase list.\n\nI reproduced the method on Whisper small: a 3.14% hallucination rate on non-speech audio, against 3.07% published. Tuning the edited layer and rank cut it from 28.41% for plain Whisper to 1.27%.\n\nI also tested a baseline the paper leaves out, a lower no-speech threshold, which did better still (0.87%, 5.93% word error rate).\n\nWorked with Ravikant Sharma.",
+      "A re-implementation of hallucination space projection (Abbasihafshejani and Jadliwala, 2026). Whisper is run on non-speech clips, and its decoder hidden states are split into those that hallucinate and those that stay correctly empty. An SVD of their difference gives a small subspace.\n\nAt inference the hidden state is pushed out of that subspace, which raises Whisper's own no-speech probability so its standard threshold rejects the output. It needs no retraining, voice activity detector or phrase list.\n\nI reproduced the method on Whisper small: a 3.14% hallucination rate on non-speech audio, against 3.07% published. Tuning the edited layer and rank cut it from 28.41% for plain Whisper to 1.27%.\n\nI also tested a baseline the paper leaves out, a lower no-speech threshold, which did better still (0.87%, 5.93% word error rate).\n\nI also tried an affine variant of the projection, which moves the hidden state to the average of the correctly empty clips instead of to zero. It generalised poorly: 4.0% hallucinations on development data, but 12.6% on held-out clips.\n\nAn interactive demo, run locally from the repo, puts a clip through all five methods and shows why each one keeps or rejects it.\n\nWorked with Ravikant Sharma.",
     links: [
       { label: "Paper", href: "https://arxiv.org/abs/2609.04561" },
       { label: "Code", href: "https://github.com/h4444n55555/Reducing-Hallucinations-in-Whispr" },
       { label: "Report", href: "https://github.com/h4444n55555/Reducing-Hallucinations-in-Whispr/blob/main/report/Whisper_HalluSpace_Report.pdf" },
+      { label: "Demo", href: "https://github.com/h4444n55555/Reducing-Hallucinations-in-Whispr#interactive-demo" },
     ],
   },
   {
@@ -68,7 +69,7 @@ const PROJECTS: ProjectEntry[] = [
     problem:
       "Sentence embedding models are trained and judged mostly on high-resource languages, so it's unclear how well they hold up across a diverse set of languages.",
     approach:
-      "A research internship at IIT Ropar, advised by Dr. Loitongbam Gyanendro Singh.\n\nI analysed models that embed several languages, and implemented NLP algorithms that evaluate embedding performance across diverse linguistic datasets.",
+      "A research internship at IIT Ropar, advised by Dr. Loitongbam Gyanendro Singh.\n\nI evaluated multilingual sentence embedding models trained with a contrastive loss, which pulls sentences with the same meaning together and pushes the rest apart, across diverse linguistic datasets.\n\nI then extended the embeddings to machine translation for low-resource languages.",
   },
 ];
 
