@@ -331,78 +331,14 @@
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* The walking plate. Wide on a phone, so each figure is big enough to read;
-   the stage slides to keep the boxed one in the middle of the screen. */
-.walkers-stage {
-  --stage: 230vw;
-  width: var(--stage);
-  transform: translateX(
-    clamp(100vw - var(--stage), 50vw - var(--at) * var(--stage), 14px)
-  );
-  transition: transform 1.1s var(--ease-settle);
-}
 .walkers-plate {
   width: 100%;
 }
 @media (min-width: 768px) {
-  .walkers-stage {
-    --stage: 100%;
-    transform: none;
-  }
   .walkers-plate {
     /* On a short window the plate shrinks before its heads reach the caption. */
     width: min(97%, 1150px, max(560px, (100vh - 385px) * 2.67));
   }
-}
-
-.detector {
-  outline-offset: 6px;
-}
-/* Four corner brackets, drawn as eight short gradients. */
-.detector-corners {
-  --c: var(--foreground);
-  --l: 16px;
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  scale: 1.07;
-  transition:
-    opacity 200ms ease-out,
-    scale 420ms var(--ease-settle);
-  background:
-    linear-gradient(var(--c) 0 0) 0 0 / var(--l) 1.5px,
-    linear-gradient(var(--c) 0 0) 0 0 / 1.5px var(--l),
-    linear-gradient(var(--c) 0 0) 100% 0 / var(--l) 1.5px,
-    linear-gradient(var(--c) 0 0) 100% 0 / 1.5px var(--l),
-    linear-gradient(var(--c) 0 0) 0 100% / var(--l) 1.5px,
-    linear-gradient(var(--c) 0 0) 0 100% / 1.5px var(--l),
-    linear-gradient(var(--c) 0 0) 100% 100% / var(--l) 1.5px,
-    linear-gradient(var(--c) 0 0) 100% 100% / 1.5px var(--l);
-  background-repeat: no-repeat;
-}
-.detector-label {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  padding: 3px 7px;
-  background: var(--tint-active);
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: nowrap;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 420ms var(--ease-settle);
-}
-.detector-label.is-right {
-  right: 0;
-  left: auto;
-}
-.detector[data-on="true"] .detector-corners {
-  opacity: 1;
-  scale: 1;
-}
-.detector[data-on="true"] .detector-label {
-  clip-path: inset(0);
 }
 
 .hero-line {
@@ -445,24 +381,10 @@
   .hero[data-on="true"] .hero-note {
     opacity: 1;
   }
-  .hero-grid {
-    animation: hero-grid 14s linear infinite;
-  }
-  .hero:has([data-paused="true"]) .hero-grid {
-    animation-play-state: paused;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .walkers-stage,
-  .detector-corners,
-  .detector-label,
   .ink-link {
     transition: none;
-  }
-}
-@keyframes hero-grid {
-  to {
-    transform: translateX(-56px);
   }
 }
 

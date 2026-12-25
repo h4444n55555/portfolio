@@ -16,12 +16,12 @@ const CONTENTS = [
 
 /**
  * Hero: a printed plate that has come to life. Halftone figures walk along a
- * ruled axis, with the caption set behind them and the wordmark in the nav
+ * ruled line, with the caption set behind them and the wordmark in the nav
  * position.
  *
- * The work comes first here: every figure is captioned with a project and opens
- * it. About carries the biography, so the rest is a wordmark, a one-line
- * framing, and depth. The caption drifts up behind the figures on scroll.
+ * Deliberately sparse: About carries the biography, so this is a wordmark, a
+ * one-line framing, and depth. The caption drifts up behind the figures on
+ * scroll.
  *
  * Light ground rather than dark: the artwork is black ink drawn for paper.
  */
@@ -34,21 +34,17 @@ export const Hero: React.FC = () => {
       className="hero relative h-screen overflow-hidden bg-[#f7f7f5] text-foreground supports-[height:100svh]:h-svh"
     >
       <ParallaxLayers className="absolute inset-0">
-        {/* Layer 1 — furthest back, moves most. The graph paper under the
-            research-paper look, sliding slowly past the walkers. */}
+        {/* Layer 1 — furthest back, moves most. A faint measurement grid:
+            the graph paper under the research-paper aesthetic. */}
         <div
           data-parallax-layer="1"
-          className="pointer-events-none absolute inset-x-0 -top-[20%] h-[140%] overflow-hidden opacity-[0.45]"
-        >
-          <div
-            className="hero-grid absolute inset-y-0 left-0 w-[calc(100%+56px)]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, oklch(0.145 0 0 / 0.07) 1px, transparent 1px), linear-gradient(to bottom, oklch(0.145 0 0 / 0.07) 1px, transparent 1px)",
-              backgroundSize: "56px 56px",
-            }}
-          />
-        </div>
+          className="pointer-events-none absolute inset-x-0 -top-[20%] h-[140%] opacity-[0.45]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, oklch(0.145 0 0 / 0.07) 1px, transparent 1px), linear-gradient(to bottom, oklch(0.145 0 0 / 0.07) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+          }}
+        />
 
         {/* Layer 2 — the caption, set as a figure note. */}
         <div

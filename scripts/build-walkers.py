@@ -1,7 +1,7 @@
 """Cuts public/evolution-plate.png into the jointed pieces the hero animates.
 
 Writes
-  public/walkers.png                              ink / paper / nothing, one texture
+  public/walkers.png                              the figures in soft grey, cut out
   src/components/figures/walkers/walkers-data.ts  joints, boxes and tile runs
 
 Run it again only if the artwork or the joints below change:
@@ -142,10 +142,22 @@ blob = Image.fromarray(np.where(ink > 110, 255, 0).astype(np.uint8))
 closed = blob.filter(ImageFilter.MaxFilter(23)).filter(ImageFilter.MinFilter(23))
 sil = np.maximum(np.array(closed), ink)
 
+# The dots are smoothed back into shades of grey. The renderer moves the greys
+# and lays fresh dots over them every frame, so nothing is ever a rotated dot.
+def blur(v, r):
+    n = int(r * 3)
+    k = np.exp(-0.5 * (np.arange(-n, n + 1) / r) ** 2)
+    k /= k.sum()
+    v = np.apply_along_axis(lambda m: np.convolve(m, k, "same"), 0, v)
+    return np.apply_along_axis(lambda m: np.convolve(m, k, "same"), 1, v)
+
+
+inside = (sil > 0).astype(np.float64)
+tone = blur(ink / 255.0 * inside, 5) / np.maximum(blur(inside, 5), 0.05)
 out = np.zeros((H, W, 4), np.uint8)
-out[..., 0] = out[..., 1] = out[..., 2] = np.where(sil > 0, 255 - ink, 0)
+out[..., :3] = (np.clip(1 - tone, 0, 1) * 255)[..., None]
 out[..., 3] = sil
-Image.fromarray(out).quantize(16, method=Image.Quantize.FASTOCTREE).save("public/walkers.png", optimize=True)
+Image.fromarray(out).resize((W // 4, round(H / 4)), Image.LANCZOS).save("public/walkers.png", optimize=True)
 
 runs, figures = [], []
 cols, rows = -(-W // TILE), -(-H // TILE)

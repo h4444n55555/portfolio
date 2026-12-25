@@ -13,7 +13,7 @@ export const BONE = 8;
 export const BONES = WALKERS.length * PIECES;
 
 /** Ground covered per second, in plate pixels. Every figure keeps this pace. */
-export const PACE = 185;
+export const PACE = 150;
 
 const STRIDE = 0.86;
 /** The share of a step the foot spends on the ground. */
@@ -38,11 +38,7 @@ const put = (out: Float32Array, bone: number, turn: number, pivot: Point, x: num
 };
 
 /** How far the heel is lifted, in radians, through one step. */
-const heelLift = (p: number) => {
-  if (p < 0.38) return 0;
-  if (p < 0.64) return 0.72 * smooth(0.38, 0.64, p);
-  return 0.72 * (1 - smooth(0.64, 0.9, p)) - 0.16 * smooth(0.8, 0.95, p) * (1 - smooth(0.96, 1, p));
-};
+const heelLift = (p: number) => 0.68 * smooth(0.34, 0.66, p) * (1 - smooth(0.62, 0.98, p));
 
 /**
  * One leg. The foot is placed first: flat and carried back with the ground,
@@ -64,9 +60,13 @@ const leg = (out: Float32Array, first: number, l: Leg, flat: Leg, w: Walker, pha
     toeX = centre + travel * (0.5 - phase / STANCE);
   } else {
     const t = (phase - STANCE) / (1 - STANCE);
-    const eased = t * t * (3 - 2 * t) * 0.7 + t * 0.3;
-    toeX = centre + travel * (eased - 0.5);
-    toeY -= Math.sin(Math.PI * t) * stride * 0.05;
+    // Leaves and meets the ground at the ground's own speed, so nothing snaps.
+    const slope = -(1 - STANCE) / STANCE;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const across = -0.5 * (2 * t3 - 3 * t2 + 1) + 0.5 * (3 * t2 - 2 * t3) + slope * (t3 - 2 * t2 + t) + slope * (t3 - t2);
+    toeX = centre + travel * across;
+    toeY -= Math.sin(Math.PI * t) ** 2 * stride * 0.05;
   }
 
   const pitch = flatPitch + heelLift(phase);
@@ -77,7 +77,11 @@ const leg = (out: Float32Array, first: number, l: Leg, flat: Leg, w: Walker, pha
   const l1 = length(hip, knee);
   const l2 = length(knee, ankle);
   const far = Math.hypot(ankleX - hipX, ankleY - hipY);
-  const d = clamp(far, Math.abs(l1 - l2) + 2, (l1 + l2) * 0.998);
+  // A leg nearing full stretch slows into it. A hard stop would pop the knee.
+  const full = (l1 + l2) * 0.997;
+  const give = 16;
+  const eased = far > full - give ? full - give * Math.exp(-(far - full + give) / give) : far;
+  const d = Math.max(eased, Math.abs(l1 - l2) + 2);
   if (d !== far) {
     ankleX = hipX + ((ankleX - hipX) * d) / far;
     ankleY = hipY + ((ankleY - hipY) * d) / far;
@@ -95,11 +99,8 @@ const leg = (out: Float32Array, first: number, l: Leg, flat: Leg, w: Walker, pha
   put(out, first + 2, thigh - angle(hip, knee), hip, hipX, hipY);
 };
 
-/**
- * Poses every figure for a distance walked.
- * @param look how far each head is turned, in radians
- */
-export const pose = (out: Float32Array, walked: number, look: ArrayLike<number>) => {
+/** Poses every figure for a distance walked. */
+export const pose = (out: Float32Array, walked: number) => {
   WALKERS.forEach((w, i) => {
     const base = i * PIECES;
     const cycle = walked / (w.stride * STRIDE) + i * 0.37;
@@ -109,9 +110,9 @@ export const pose = (out: Float32Array, walked: number, look: ArrayLike<number>)
     const swing = Math.cos(near * Math.PI * 2);
 
     // Highest as the legs pass, lowest with both feet down.
-    const drop = (0.5 + 0.5 * beat) * w.stride * 0.018 + 2;
+    const drop = (0.5 + 0.5 * beat) * w.stride * 0.014 + 5;
     const hip = w.near[0];
-    const lean = 0.012 * Math.sin(near * Math.PI * 4 + 0.6);
+    const lean = 0.005 * Math.sin(near * Math.PI * 4 + 0.6);
     put(out, base + BODY, lean, hip, hip[0], hip[1] + drop);
 
     const carry = (p: Point): [number, number] => {
@@ -123,7 +124,7 @@ export const pose = (out: Float32Array, walked: number, look: ArrayLike<number>)
     };
 
     const [neckX, neckY] = carry(w.neck);
-    put(out, base + HEAD, lean * 0.4 + look[i], w.neck, neckX, neckY);
+    put(out, base + HEAD, lean * 0.4, w.neck, neckX, neckY);
 
     // The far arm swings with the near leg.
     const [armX, armY] = carry(w.shoulder);

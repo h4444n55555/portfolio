@@ -1,18 +1,78 @@
 import { BONE, BONES, pose } from "./gait";
-import { PLATE, RUNS, WALKERS } from "./walkers-data";
+import { PLATE, RUNS } from "./walkers-data";
 
-const VERTEX = `#version 300 es
+/** Dots across and down the plate. The printed artwork has about as many. */
+const COLS = 304;
+const ROWS = 134;
+const DOT = PLATE.width / COLS;
+
+/** First pass: the jointed figures in soft grey, one texel to a dot. */
+const POSE_VERTEX = `#version 300 es
 precision highp float;
 uniform vec4 uBone[${BONES * 2}];
-uniform vec2 uView;     // canvas size, css px
-uniform vec3 uPlate;    // plate left, plate top, css px per plate px
-uniform vec3 uPointer;  // plate px, strength
-uniform float uEnter;   // 0 noise, 1 assembled
-uniform float uTime;
 in vec2 aCorner;
 in vec2 aTile;
 in float aBone;
 out vec2 vUv;
+flat out float vFar;
+void main() {
+  vec2 at = (aTile + 0.5) * ${PLATE.tile}.0 + aCorner * ${PLATE.tile / 2 + 0.6};
+  vUv = at / vec2(${PLATE.width}.0, ${PLATE.height}.0);
+  int b = int(aBone) * 2;
+  vec4 turn = uBone[b];
+  mat2 rot = mat2(turn.x, turn.y, -turn.y, turn.x);
+  vec2 px = uBone[b + 1].xy + rot * (at - turn.zw);
+  int piece = int(aBone) % 9;
+  vFar = piece <= 3 ? 1.0 : 0.0;
+  gl_Position = vec4(px / vec2(${COLS * DOT}, ${(ROWS * DOT).toFixed(4)}) * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const POSE_FRAGMENT = `#version 300 es
+precision mediump float;
+uniform sampler2D uTexture;
+in vec2 vUv;
+flat in float vFar;
+out vec4 colour;
+void main() {
+  vec4 t = texture(uTexture, vUv);
+  // Limbs on the far side sit a shade darker, so crossing legs read apart.
+  float dark = mix(1.0 - t.r, 1.0 - t.r * 0.72, vFar);
+  colour = vec4(vec3(dark) * t.a, t.a);
+}`;
+
+/**
+ * Second pass: which dots are down. A dot needs a clear reason to change, a bit
+ * more grey to appear than to stay, or the shading would fizz as figures move.
+ */
+const SETTLE_VERTEX = `#version 300 es
+in vec2 aCorner;
+void main() { gl_Position = vec4(aCorner, 0.0, 1.0); }`;
+
+const SETTLE_FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D uTone;
+uniform sampler2D uBefore;
+out vec4 colour;
+float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+void main() {
+  ivec2 cell = ivec2(gl_FragCoord.xy);
+  vec4 tone = texelFetch(uTone, cell, 0);
+  float keep = texelFetch(uBefore, cell, 0).r > 0.5 ? 1.0 : -1.0;
+  float grey = tone.r / max(tone.a, 0.01);
+  bool ink = tone.a > 0.5 - 0.15 * keep && grey > min(bayer4(vec2(cell)) * 0.92 + 0.06 - 0.09 * keep, 0.94);
+  colour = vec4(ink ? 1.0 : 0.0, 0.0, 0.0, 1.0);
+}`;
+
+/** Third pass: one square per dot, always on the same grid. */
+const DOT_VERTEX = `#version 300 es
+precision highp float;
+uniform sampler2D uDots;
+uniform vec2 uView;     // canvas size, css px
+uniform vec3 uPlate;    // plate left, plate top, css px per plate px
+uniform vec3 uPointer;  // plate px, strength
+uniform float uEnter;   // 0 noise, 1 assembled
+in vec2 aCorner;
 out float vShow;
 
 float hash(vec2 p) {
@@ -22,64 +82,56 @@ float hash(vec2 p) {
 }
 
 void main() {
-  float r1 = hash(aTile + aBone);
-  float r2 = hash(aTile.yx + 17.0 + aBone);
-  float r3 = hash(aTile * 1.7 + 5.0);
+  vec2 cell = vec2(gl_InstanceID % ${COLS}, gl_InstanceID / ${COLS});
+  if (texelFetch(uDots, ivec2(cell), 0).r < 0.5) {
+    vShow = 0.0;
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
 
-  vec2 centre = (aTile + 0.5) * ${PLATE.tile}.0;
-  // A hair larger than its cell, so neighbouring tiles leave no seam.
-  vec2 at = centre + aCorner * ${PLATE.tile / 2 + 0.2};
-  vUv = at / vec2(${PLATE.width}.0, ${PLATE.height}.0);
+  float r1 = hash(cell);
+  float r2 = hash(cell.yx + 17.0);
+  float r3 = hash(cell * 1.7 + 5.0);
+  vec2 home = (cell + 0.5) * ${DOT};
 
-  int b = int(aBone) * 2;
-  vec4 turn = uBone[b];
-  vec2 to = uBone[b + 1].xy;
-  mat2 rot = mat2(turn.x, turn.y, -turn.y, turn.x);
-  vec2 home = to + rot * (centre - turn.zw);
-  vec2 corner = rot * (at - centre);
-
-  // Entrance: every tile starts as noise and settles, left to right.
-  float e = clamp((uEnter * 1.9 - (centre.x / ${PLATE.width}.0) * 0.5 - r3 * 0.4), 0.0, 1.0);
+  // Entrance: every dot starts as noise and settles, left to right.
+  float e = clamp(uEnter * 1.9 - (cell.x / ${COLS}.0) * 0.5 - r3 * 0.4, 0.0, 1.0);
   e = 1.0 - pow(1.0 - e, 3.0);
   float a = r1 * 6.2832;
-  vec2 noise = vec2(cos(a), sin(a) - 0.45) * (90.0 + 620.0 * r2);
-  noise += 14.0 * vec2(sin(uTime * 9.0 + r1 * 40.0), cos(uTime * 8.0 + r2 * 40.0));
-  home += noise * (1.0 - e);
-  vShow = smoothstep(0.0, 0.25, e + (r2 - 0.75) * step(e, 0.999));
+  home += vec2(cos(a), sin(a) - 0.45) * (60.0 + 420.0 * r2) * (1.0 - e);
+  vShow = smoothstep(0.0, 0.3, e);
 
-  // The pointer pushes the ink aside.
+  // The pointer nudges the ink aside.
   vec2 off = home - uPointer.xy;
-  float near = 1.0 - smoothstep(0.0, 150.0, length(off));
-  home += normalize(off + 0.001) * near * near * uPointer.z * (18.0 + 46.0 * r2);
+  float near = 1.0 - smoothstep(0.0, 120.0, length(off));
+  home += normalize(off + 0.001) * near * near * uPointer.z * (8.0 + 22.0 * r2);
 
-  vec2 px = uPlate.xy + (home + corner) * uPlate.z;
+  vec2 px = uPlate.xy + (home + aCorner * ${DOT / 2 + 0.15}) * uPlate.z;
   gl_Position = vec4(px.x / uView.x * 2.0 - 1.0, 1.0 - px.y / uView.y * 2.0, 0.0, 1.0);
 }`;
 
-const FRAGMENT = `#version 300 es
+const DOT_FRAGMENT = `#version 300 es
 precision mediump float;
-uniform sampler2D uTexture;
-uniform vec3 uPaper;
-in vec2 vUv;
 in float vShow;
 out vec4 colour;
-void main() {
-  vec4 t = texture(uTexture, vUv);
-  float a = t.a * vShow;
-  if (a < 0.01) discard;
-  // Fully laid down the silhouette is paper; mid-flight only the ink shows.
-  float ink = 1.0 - t.r;
-  a *= mix(ink, 1.0, step(0.999, vShow));
-  colour = vec4(mix(vec3(0.0), uPaper, t.r) * a, a);
-}`;
+void main() { colour = vec4(0.0, 0.0, 0.0, vShow); }`;
 
-const compile = (gl: WebGL2RenderingContext, type: number, source: string) => {
-  const shader = gl.createShader(type);
-  if (!shader) throw new Error("no shader");
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
-  return shader;
+const link = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ] as const) {
+    const shader = gl.createShader(type);
+    if (!shader) throw new Error("no shader");
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "link");
+  return program;
 };
 
 /** Unpacks the tile runs into column, row, bone for each tile. */
@@ -95,76 +147,93 @@ const unpackTiles = () => {
 
 export type Frame = {
   walked: number;
-  time: number;
   enter: number;
   /** Pointer in plate pixels, with a strength from 0 to 1. */
   pointer: readonly [number, number, number];
-  look: ArrayLike<number>;
 };
 
 export type Placement = { width: number; height: number; left: number; top: number; scale: number };
 
 /**
- * Draws the walking plate. Each figure is a jointed paper puppet: the artwork
- * is diced into small tiles, each tile belongs to a bone, and the graphics card
- * moves them. Throws when WebGL2 isn't there, and the caller keeps the still.
+ * Draws the walking plate. The figures are posed as jointed
+ * cut-outs in soft grey, far too small to look at. That is then printed as
+ * halftone on a grid that never moves, which is what hides the joints: a limb
+ * can turn, but a dot can only be there or not.
+ *
+ * Throws when WebGL2 isn't there, and the caller keeps the still.
  */
-export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement, paper: readonly [number, number, number]) => {
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true });
+export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement) => {
+  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) throw new Error("no webgl2");
 
-  const program = gl.createProgram();
-  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "link");
-  gl.useProgram(program);
+  const posing = link(gl, POSE_VERTEX, POSE_FRAGMENT);
+  const settling = link(gl, SETTLE_VERTEX, SETTLE_FRAGMENT);
+  const printing = link(gl, DOT_VERTEX, DOT_FRAGMENT);
 
   const tiles = unpackTiles();
   const count = tiles.length / 3;
-
   const corners = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, corners);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const aCorner = gl.getAttribLocation(program, "aCorner");
-  gl.enableVertexAttribArray(aCorner);
-  gl.vertexAttribPointer(aCorner, 2, gl.FLOAT, false, 0, 0);
-
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  const placed = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, placed);
   gl.bufferData(gl.ARRAY_BUFFER, tiles, gl.STATIC_DRAW);
-  const aTile = gl.getAttribLocation(program, "aTile");
-  const aBone = gl.getAttribLocation(program, "aBone");
-  gl.enableVertexAttribArray(aTile);
-  gl.vertexAttribPointer(aTile, 2, gl.FLOAT, false, 12, 0);
-  gl.vertexAttribDivisor(aTile, 1);
-  gl.enableVertexAttribArray(aBone);
-  gl.vertexAttribPointer(aBone, 1, gl.FLOAT, false, 12, 8);
-  gl.vertexAttribDivisor(aBone, 1);
 
-  const texture = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const attribute = (program: WebGLProgram, name: string, size: number, stride: number, offset: number, each: number) => {
+    const at = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(at);
+    gl.vertexAttribPointer(at, size, gl.FLOAT, false, stride, offset);
+    gl.vertexAttribDivisor(at, each);
+  };
+  const poseArray = gl.createVertexArray();
+  gl.bindVertexArray(poseArray);
+  attribute(posing, "aTile", 2, 12, 0, 1);
+  attribute(posing, "aBone", 1, 12, 8, 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+  attribute(posing, "aCorner", 2, 0, 0, 0);
+  const settleArray = gl.createVertexArray();
+  gl.bindVertexArray(settleArray);
+  attribute(settling, "aCorner", 2, 0, 0, 0);
+  const dotArray = gl.createVertexArray();
+  gl.bindVertexArray(dotArray);
+  attribute(printing, "aCorner", 2, 0, 0, 0);
+
+  const art = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, art);
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-  gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
+  // Small off-screen sheets, one pixel to a dot.
+  const sheet = () => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, COLS, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    const target = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    return { texture, target };
+  };
+  const tone = sheet();
+  let dots = sheet();
+  let before = sheet();
+  gl.useProgram(settling);
+  gl.uniform1i(gl.getUniformLocation(settling, "uTone"), 0);
+  gl.uniform1i(gl.getUniformLocation(settling, "uBefore"), 1);
+
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.clearColor(0, 0, 0, 0);
 
-  const uniform = (name: string) => gl.getUniformLocation(program, name);
-  const at = {
-    bone: uniform("uBone"),
-    view: uniform("uView"),
-    plate: uniform("uPlate"),
-    pointer: uniform("uPointer"),
-    enter: uniform("uEnter"),
-    time: uniform("uTime"),
-  };
-  gl.uniform3f(uniform("uPaper"), paper[0], paper[1], paper[2]);
-
+  const uBone = gl.getUniformLocation(posing, "uBone");
+  const uView = gl.getUniformLocation(printing, "uView");
+  const uPlate = gl.getUniformLocation(printing, "uPlate");
+  const uPointer = gl.getUniformLocation(printing, "uPointer");
+  const uEnter = gl.getUniformLocation(printing, "uEnter");
   const bones = new Float32Array(BONES * BONE);
 
   return {
@@ -172,29 +241,57 @@ export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(p.width * ratio);
       canvas.height = Math.round(p.height * ratio);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(at.view, p.width, p.height);
-      gl.uniform3f(at.plate, p.left, p.top, p.scale);
+      gl.useProgram(printing);
+      gl.uniform2f(uView, p.width, p.height);
+      gl.uniform3f(uPlate, p.left, p.top, p.scale);
     },
     draw(f: Frame) {
-      pose(bones, f.walked, f.look);
-      gl.uniform4fv(at.bone, bones);
-      gl.uniform3f(at.pointer, f.pointer[0], f.pointer[1], f.pointer[2]);
-      gl.uniform1f(at.enter, f.enter);
-      gl.uniform1f(at.time, f.time);
-      gl.clearColor(0, 0, 0, 0);
+      pose(bones, f.walked);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tone.target);
+      gl.viewport(0, 0, COLS, ROWS);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(posing);
+      gl.uniform4fv(uBone, bones);
+      gl.bindTexture(gl.TEXTURE_2D, art);
+      gl.bindVertexArray(poseArray);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+
+      [dots, before] = [before, dots];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, dots.target);
+      gl.useProgram(settling);
+      gl.bindTexture(gl.TEXTURE_2D, tone.texture);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, before.texture);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindVertexArray(settleArray);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(printing);
+      gl.uniform3f(uPointer, f.pointer[0], f.pointer[1], f.pointer[2]);
+      gl.uniform1f(uEnter, f.enter);
+      gl.bindTexture(gl.TEXTURE_2D, dots.texture);
+      gl.bindVertexArray(dotArray);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, COLS * ROWS);
     },
     destroy() {
       // The context itself is left alone: React remounts onto the same canvas
       // in development, and a lost context can't be asked for again.
       gl.deleteBuffer(corners);
-      gl.deleteBuffer(buffer);
-      gl.deleteTexture(texture);
-      gl.deleteProgram(program);
+      gl.deleteBuffer(placed);
+      gl.deleteVertexArray(poseArray);
+      gl.deleteVertexArray(dotArray);
+      gl.deleteVertexArray(settleArray);
+      for (const s of [tone, dots, before]) {
+        gl.deleteFramebuffer(s.target);
+        gl.deleteTexture(s.texture);
+      }
+      gl.deleteTexture(art);
+      gl.deleteProgram(posing);
+      gl.deleteProgram(settling);
+      gl.deleteProgram(printing);
     },
   };
 };
-
-export const FIGURE_COUNT = WALKERS.length;
