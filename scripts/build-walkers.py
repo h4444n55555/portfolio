@@ -12,6 +12,7 @@ import json
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
 
 TILE = 8
 
@@ -139,8 +140,25 @@ blob = Image.fromarray(np.where(ink > 110, 255, 0).astype(np.uint8))
 
 # The silhouette: ink with the gaps between the dots closed over. It is painted
 # as paper, so a leg passing in front really covers the one behind.
-closed = blob.filter(ImageFilter.MaxFilter(23)).filter(ImageFilter.MinFilter(23))
-sil = np.maximum(np.array(closed), ink)
+def close(size):
+    pad = Image.new("L", (W + 100, H + 100), 0)
+    pad.paste(blob, (50, 50))
+    return np.array(pad.filter(ImageFilter.MaxFilter(size)).filter(ImageFilter.MinFilter(size)))[50:-50, 50:-50]
+
+
+sil = np.maximum(close(23), ink)
+# The two men are lit so brightly that some dots are missing altogether, along
+# the face too. Bridge the wider gaps there.
+lit = Image.new("L", (W, H), 0)
+for fig in FIGURES[3:]:
+    ImageDraw.Draw(lit).polygon(fig["head"], fill=255)
+sil = np.where(np.array(lit) > 0, np.maximum(close(39), sil), sil)
+# Any small hole left inside a figure is a missing dot, not a gap between limbs.
+holes, n = ndimage.label(sil < 128)
+size = np.bincount(holes.ravel())
+sil = np.where((holes > 0) & (size[holes] < 1600), 255, sil).astype(np.uint8)
+# Round off the stair steps of the original dots, which finer dots would show.
+sil = np.where(np.array(Image.fromarray(sil).filter(ImageFilter.GaussianBlur(6))) > 118, 255, 0).astype(np.uint8)
 
 # The dots are smoothed back into shades of grey. The renderer moves the greys
 # and lays fresh dots over them every frame, so nothing is ever a rotated dot.
@@ -153,11 +171,27 @@ def blur(v, r):
 
 
 inside = (sil > 0).astype(np.float64)
-tone = blur(ink / 255.0 * inside, 5) / np.maximum(blur(inside, 5), 0.05)
+
+
+def shade(r):
+    return blur(ink / 255.0 * inside, r) / np.maximum(blur(inside, r), 0.05)
+
+
+# Wide enough to lose the old dots, then sharpened to win the modelling back.
+tone = shade(6.5)
+tone = tone + 0.8 * (tone - shade(16))
+# The men's upper bodies are printed twice as coarsely, so they need twice the blur.
+coarse = shade(11.5)
+coarse = coarse + 0.9 * (coarse - shade(26))
+upper = np.clip((640 - yy) / 120, 0, 1) * np.clip((xx - 1500) / 40, 0, 1)
+tone = tone * (1 - upper) + coarse * upper
+# The artwork is drawn with a dark contour. Smoothing eats it, so put it back.
+rim = 1 - np.array(Image.fromarray(sil).filter(ImageFilter.MinFilter(11)).filter(ImageFilter.GaussianBlur(2))) / 255.0
+tone = np.maximum(tone, rim * 0.9)
 out = np.zeros((H, W, 4), np.uint8)
 out[..., :3] = (np.clip(1 - tone, 0, 1) * 255)[..., None]
 out[..., 3] = sil
-Image.fromarray(out).resize((W // 4, round(H / 4)), Image.LANCZOS).save("public/walkers.png", optimize=True)
+Image.fromarray(out).resize((W // 2, round(H / 2)), Image.LANCZOS).save("public/walkers.png", optimize=True)
 
 runs, figures = [], []
 cols, rows = -(-W // TILE), -(-H // TILE)

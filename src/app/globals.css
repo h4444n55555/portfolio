@@ -336,8 +336,13 @@
 }
 @media (min-width: 768px) {
   .walkers-plate {
-    /* On a short window the plate shrinks before its heads reach the caption. */
-    width: min(97%, 1150px, max(560px, (100vh - 385px) * 2.67));
+    /* As large as the caption allows. Either the second ape's head stands to
+       the right of the text, or it stays below it, whichever is bigger. */
+    right: 4vw;
+    width: min(
+      1700px,
+      max(560px, min(143vw - 965px, (100vh - 330px) * 3.5), min(92vw, (100vh - 338px) * 3.2))
+    );
   }
 }
 

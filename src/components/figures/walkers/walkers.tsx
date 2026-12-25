@@ -165,7 +165,7 @@ export const Walkers: React.FC = () => {
     <>
       <div ref={stageRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
         <canvas ref={canvasRef} className={cn("absolute inset-0 h-full w-full", still && "hidden")} />
-        <div ref={plateRef} className="walkers-plate absolute bottom-2 left-1/2 -translate-x-1/2">
+        <div ref={plateRef} className="walkers-plate absolute right-0 bottom-2">
           <Image
             src="/evolution-plate.png"
             alt=""

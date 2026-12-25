@@ -1,15 +1,14 @@
 import { BONE, BONES, pose } from "./gait";
 import { PLATE, RUNS } from "./walkers-data";
 
-/** Dots across and down the plate. The printed artwork has about as many. */
-const COLS = 304;
-const ROWS = 134;
-const DOT = PLATE.width / COLS;
+/** Dots across the plate, before rounding a dot to whole screen pixels. */
+const ACROSS = 560;
 
 /** First pass: the jointed figures in soft grey, one texel to a dot. */
 const POSE_VERTEX = `#version 300 es
 precision highp float;
 uniform vec4 uBone[${BONES * 2}];
+uniform vec2 uSheet;    // what the dot grid covers, plate px
 in vec2 aCorner;
 in vec2 aTile;
 in float aBone;
@@ -24,7 +23,7 @@ void main() {
   vec2 px = uBone[b + 1].xy + rot * (at - turn.zw);
   int piece = int(aBone) % 9;
   vFar = piece <= 3 ? 1.0 : 0.0;
-  gl_Position = vec4(px / vec2(${COLS * DOT}, ${(ROWS * DOT).toFixed(4)}) * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position = vec4(px / uSheet * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
 const POSE_FRAGMENT = `#version 300 es
@@ -72,6 +71,8 @@ uniform vec2 uView;     // canvas size, css px
 uniform vec3 uPlate;    // plate left, plate top, css px per plate px
 uniform vec3 uPointer;  // plate px, strength
 uniform float uEnter;   // 0 noise, 1 assembled
+uniform int uCols;
+uniform float uDot;     // plate px
 in vec2 aCorner;
 out float vShow;
 
@@ -82,7 +83,7 @@ float hash(vec2 p) {
 }
 
 void main() {
-  vec2 cell = vec2(gl_InstanceID % ${COLS}, gl_InstanceID / ${COLS});
+  vec2 cell = vec2(gl_InstanceID % uCols, gl_InstanceID / uCols);
   if (texelFetch(uDots, ivec2(cell), 0).r < 0.5) {
     vShow = 0.0;
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -92,10 +93,10 @@ void main() {
   float r1 = hash(cell);
   float r2 = hash(cell.yx + 17.0);
   float r3 = hash(cell * 1.7 + 5.0);
-  vec2 home = (cell + 0.5) * ${DOT};
+  vec2 home = (cell + 0.5) * uDot;
 
   // Entrance: every dot starts as noise and settles, left to right.
-  float e = clamp(uEnter * 1.9 - (cell.x / ${COLS}.0) * 0.5 - r3 * 0.4, 0.0, 1.0);
+  float e = clamp(uEnter * 1.9 - (cell.x / float(uCols)) * 0.5 - r3 * 0.4, 0.0, 1.0);
   e = 1.0 - pow(1.0 - e, 3.0);
   float a = r1 * 6.2832;
   home += vec2(cos(a), sin(a) - 0.45) * (60.0 + 420.0 * r2) * (1.0 - e);
@@ -106,7 +107,7 @@ void main() {
   float near = 1.0 - smoothstep(0.0, 120.0, length(off));
   home += normalize(off + 0.001) * near * near * uPointer.z * (8.0 + 22.0 * r2);
 
-  vec2 px = uPlate.xy + (home + aCorner * ${DOT / 2 + 0.15}) * uPlate.z;
+  vec2 px = uPlate.xy + (home + aCorner * uDot * 0.5) * uPlate.z;
   gl_Position = vec4(px.x / uView.x * 2.0 - 1.0, 1.0 - px.y / uView.y * 2.0, 0.0, 1.0);
 }`;
 
@@ -210,7 +211,6 @@ export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement
   const sheet = () => {
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, COLS, ROWS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
     const target = gl.createFramebuffer();
@@ -234,21 +234,41 @@ export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement
   const uPlate = gl.getUniformLocation(printing, "uPlate");
   const uPointer = gl.getUniformLocation(printing, "uPointer");
   const uEnter = gl.getUniformLocation(printing, "uEnter");
+  const uCols = gl.getUniformLocation(printing, "uCols");
+  const uDot = gl.getUniformLocation(printing, "uDot");
+  const uSheet = gl.getUniformLocation(posing, "uSheet");
+  let cols = 1;
+  let rows = 1;
   const bones = new Float32Array(BONES * BONE);
 
   return {
     place(p: Placement) {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, 3);
       canvas.width = Math.round(p.width * ratio);
       canvas.height = Math.round(p.height * ratio);
+      // A dot is a whole number of screen pixels, on a whole pixel, so every
+      // one is the same size and crisp.
+      const wide = PLATE.width * p.scale * ratio;
+      const size = Math.max(1, Math.round(wide / ACROSS));
+      const dot = size / (p.scale * ratio);
+      cols = Math.ceil(PLATE.width / dot);
+      rows = Math.ceil(PLATE.height / dot);
+      for (const s of [tone, dots, before]) {
+        gl.bindTexture(gl.TEXTURE_2D, s.texture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      }
+      gl.useProgram(posing);
+      gl.uniform2f(uSheet, cols * dot, rows * dot);
       gl.useProgram(printing);
-      gl.uniform2f(uView, p.width, p.height);
-      gl.uniform3f(uPlate, p.left, p.top, p.scale);
+      gl.uniform1i(uCols, cols);
+      gl.uniform1f(uDot, dot);
+      gl.uniform2f(uView, canvas.width / ratio, canvas.height / ratio);
+      gl.uniform3f(uPlate, Math.round(p.left * ratio) / ratio, Math.round(p.top * ratio) / ratio, p.scale);
     },
     draw(f: Frame) {
       pose(bones, f.walked);
       gl.bindFramebuffer(gl.FRAMEBUFFER, tone.target);
-      gl.viewport(0, 0, COLS, ROWS);
+      gl.viewport(0, 0, cols, rows);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(posing);
       gl.uniform4fv(uBone, bones);
@@ -274,7 +294,7 @@ export const createWalkers = (canvas: HTMLCanvasElement, image: HTMLImageElement
       gl.uniform1f(uEnter, f.enter);
       gl.bindTexture(gl.TEXTURE_2D, dots.texture);
       gl.bindVertexArray(dotArray);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, COLS * ROWS);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, cols * rows);
     },
     destroy() {
       // The context itself is left alone: React remounts onto the same canvas
