@@ -2,7 +2,7 @@
 
 import React from "react";
 import { LoadingScene } from "@/components/sections/loading-scene";
-import { markLifting, markSeen, useIntroSkipped } from "@/lib/intro";
+import { markSeen, useIntroSkipped } from "@/lib/intro";
 
 /**
  * The intro plays once per visit, so coming back from the research notes or
@@ -12,5 +12,5 @@ export const SiteLoader: React.FC = () => {
   const skip = useIntroSkipped();
 
   if (skip) return null;
-  return <LoadingScene onLeave={markLifting} onDone={markSeen} />;
+  return <LoadingScene onDone={markSeen} />;
 };

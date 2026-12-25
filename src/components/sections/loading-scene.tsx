@@ -8,12 +8,10 @@ import {
 } from "@/components/ui/terminal";
 
 interface LoadingSceneProps {
-  /** The fade has begun and the page behind is showing. */
-  onLeave?: () => void;
   onDone?: () => void;
 }
 
-export const LoadingScene: React.FC<LoadingSceneProps> = ({ onLeave, onDone }) => {
+export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
@@ -28,10 +26,9 @@ export const LoadingScene: React.FC<LoadingSceneProps> = ({ onLeave, onDone }) =
     // Once leaving starts (naturally or via skip), let the fade play out
     // before handing off.
     if (!leaving) return;
-    onLeave?.();
     const finish = window.setTimeout(() => onDone?.(), 700);
     return () => window.clearTimeout(finish);
-  }, [leaving, onLeave, onDone]);
+  }, [leaving, onDone]);
 
   useEffect(() => {
     const skip = () => setLeaving(true);

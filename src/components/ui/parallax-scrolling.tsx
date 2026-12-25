@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
@@ -91,6 +92,43 @@ export const ParallaxLayers: React.FC<ParallaxLayersProps> = ({
   return (
     <div ref={rootRef} data-parallax-layers className={className}>
       {children}
+    </div>
+  );
+};
+
+/**
+ * The foreground plate: halftone figures walking along the bottom of the
+ * hero, fixed to the page rather than parallaxing.
+ *
+ * It lives here, next to the motion it belongs to, because it is the
+ * near-field element the whole parallax reads against — the page scrolls up
+ * underneath it while the hero's type drifts behind. Keeping it out of
+ * `ParallaxLayers` is deliberate: it must NOT carry a `data-parallax-layer`
+ * attribute, since any independent motion would break the illusion that it
+ * is attached to the page.
+ *
+ * The PNG is cropped flush to the ink, so the element's bottom edge is the
+ * figures' feet — `bottom-0` lands them exactly on the hero's bottom border
+ * at any viewport size.
+ */
+export const ParallaxPlate: React.FC<{ className?: string }> = ({
+  className,
+}) => {
+  return (
+    <div
+      className={
+        "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center " +
+        (className ?? "")
+      }
+    >
+      <Image
+        src="/evolution-plate.png"
+        alt=""
+        width={2500}
+        height={1101}
+        priority
+        className="block h-auto w-full max-w-[1150px] select-none"
+      />
     </div>
   );
 };
