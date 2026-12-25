@@ -8,6 +8,8 @@ import {
 } from "@/components/sections/project-entry";
 import { DetailPane } from "@/components/ui/detail-pane";
 import { useReportSelection } from "@/components/ui/selection-context";
+import { Reveal } from "@/components/motion/reveal";
+import { useOpenEntry } from "@/lib/open-entry";
 
 /**
  * Ongoing work. The wearable pre-screening entry is kept deliberately high
@@ -80,6 +82,7 @@ export const ResearchSection: React.FC = () => {
 
   // Lets the shared backdrop know whether this section is open.
   useReportSelection("research", selectedId !== null);
+  useOpenEntry("research", (id) => [...CURRENT, ...PROJECTS].some((p) => p.id === id), setSelectedId);
 
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
@@ -90,8 +93,8 @@ export const ResearchSection: React.FC = () => {
         className="lg:border-r lg:border-border lg:pr-10"
       >
         <ul className="flex flex-col">
-          {PROJECTS.map((project) => (
-            <li key={project.id}>
+          {PROJECTS.map((project, i) => (
+            <Reveal as="li" key={project.id} index={i}>
               <ProjectRow
                 entry={project}
                 isActive={project.id === selectedId}
@@ -101,7 +104,7 @@ export const ResearchSection: React.FC = () => {
                   )
                 }
               />
-            </li>
+            </Reveal>
           ))}
           {/* Ongoing work: a separate group, set apart from the finished
               projects above rather than listed with them. */}
@@ -110,8 +113,8 @@ export const ResearchSection: React.FC = () => {
               Currently working on
             </p>
             <ul className="flex flex-col">
-              {CURRENT.map((project) => (
-                <li key={project.id}>
+              {CURRENT.map((project, i) => (
+                <Reveal as="li" key={project.id} index={i}>
                   <ProjectRow
                     entry={project}
                     isActive={project.id === selectedId}
@@ -121,7 +124,7 @@ export const ResearchSection: React.FC = () => {
                       )
                     }
                   />
-                </li>
+                </Reveal>
               ))}
             </ul>
           </li>

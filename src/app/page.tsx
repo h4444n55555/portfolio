@@ -7,6 +7,7 @@ import { ProjectsSection } from "@/components/sections/projects-section";
 import { AboutSection } from "@/components/sections/about-section";
 import { SiteFooter } from "@/components/sections/site-footer";
 import { NeuronBackdrop } from "@/components/ui/neuron-backdrop";
+import { MarginStamp } from "@/components/motion/margin-stamp";
 import { SelectionProvider } from "@/components/ui/selection-context";
 
 export default function Home() {
@@ -58,6 +59,7 @@ export default function Home() {
         <SiteFooter />
       </main>
 
+      <MarginStamp />
       <SiteDock />
     </div>
   );

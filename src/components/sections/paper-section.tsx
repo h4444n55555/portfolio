@@ -1,4 +1,5 @@
 import React from "react";
+import { Reveal } from "@/components/motion/reveal";
 import { cn } from "@/lib/utils";
 
 type PaperSectionProps = {
@@ -25,17 +26,21 @@ export const PaperSection: React.FC<PaperSectionProps> = ({
     <section
       id={id}
       className={cn(
-        "border-t border-border px-6 py-20 md:px-10 lg:px-16",
+        "relative px-6 py-20 md:px-10 lg:px-16",
         className
       )}
     >
+      {/* The rule above a section draws itself across the page. */}
+      <Reveal className="section-rule absolute inset-x-0 top-0 h-px">
+        <span className="block h-full bg-border" />
+      </Reveal>
       <div className="mx-auto max-w-5xl">
-        <header className="mb-10 flex items-baseline gap-4">
+        <Reveal as="header" className="section-head mb-10 flex items-baseline gap-4">
           <span className="font-mono text-sm text-muted-foreground">{index}</span>
           <h2 className="font-serif text-2xl font-semibold tracking-tight md:text-3xl">
-            {title}
+            <span className="block">{title}</span>
           </h2>
-        </header>
+        </Reveal>
 
         {children}
       </div>

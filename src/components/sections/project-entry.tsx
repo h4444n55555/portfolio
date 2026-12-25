@@ -18,7 +18,7 @@ export type ProjectEntry = {
 };
 
 type ProjectRowProps = {
-  entry: Pick<ProjectEntry, "title" | "listTitle" | "tagline" | "period">;
+  entry: Pick<ProjectEntry, "id" | "title" | "listTitle" | "tagline" | "period">;
   isActive: boolean;
   onToggle: () => void;
   /** Indents nested rows (e.g. inside a collapsible group). */
@@ -39,13 +39,14 @@ export const ProjectRow: React.FC<ProjectRowProps> = ({
   return (
     <button
       type="button"
+      id={entry.id}
       onClick={onToggle}
       aria-expanded={isActive}
       data-selected={isActive}
       style={depth ? { paddingLeft: `${depth * 1.25}rem` } : undefined}
       className={cn(
-        "block w-full border-t border-dashed border-border px-2 py-3 text-left transition-colors focus-visible:-outline-offset-2",
-        isActive ? "bg-tint-active/60" : "hover:bg-tint-hover"
+        "marker-row block w-full border-t border-dashed border-border px-2 py-3 text-left transition-colors focus-visible:-outline-offset-2",
+        !isActive && "hover:bg-tint-hover"
       )}
     >
       <span className="flex items-baseline justify-between gap-4 font-mono text-xs">
@@ -99,7 +100,7 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
   }
 
   return (
-    <article key={entry.id} className="font-serif text-[17px] leading-relaxed text-foreground/90">
+    <article key={entry.id} className="typeset font-serif text-[17px] leading-relaxed text-foreground/90">
       <h3 className="font-serif text-2xl font-semibold tracking-tight">{entry.title}</h3>
       <p className="mt-1 font-mono text-xs text-muted-foreground">{entry.period}</p>
 
@@ -131,9 +132,9 @@ export const ProjectDetail: React.FC<ProjectDetailProps> = ({
               href={link.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+              className="group underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
             >
-              {link.label} ↗
+              {link.label} <span aria-hidden="true" className="link-arrow">↗</span>
             </a>
           ))}
         </div>

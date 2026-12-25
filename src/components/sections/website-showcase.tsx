@@ -125,7 +125,7 @@ export const WebsiteShowcaseDetail: React.FC<WebsiteShowcaseDetailProps> = ({ en
   }
 
   return (
-    <article key={entry.id}>
+    <article key={entry.id} className="typeset">
       {entry.video && (
         <ShowcaseVideo key={entry.video} src={entry.video} poster={entry.poster} title={entry.title} />
       )}
@@ -146,9 +146,9 @@ export const WebsiteShowcaseDetail: React.FC<WebsiteShowcaseDetailProps> = ({ en
             href={entry.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
+            className="group underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground"
           >
-            Visit ↗
+            Visit <span aria-hidden="true" className="link-arrow">↗</span>
           </a>
         </div>
       )}

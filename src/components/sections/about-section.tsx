@@ -183,7 +183,7 @@ export const AboutSection: React.FC = () => {
       <DetailPane selectedId={selectedId} listRef={treeRef} sideBySide="md">
         <article
           key={entry.id}
-          className="font-serif text-[17px] leading-relaxed text-foreground/90"
+          className="typeset font-serif text-[17px] leading-relaxed text-foreground/90"
         >
           <h3 className="font-serif text-2xl font-semibold tracking-tight">
             {entry.heading}
@@ -213,10 +213,11 @@ export const AboutSection: React.FC = () => {
           ))}
           {entry.skills && (
             <ul className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-              {entry.skills.map((skill) => (
+              {entry.skills.map((skill, i) => (
                 <li
                   key={skill.name}
-                  className="group flex h-20 flex-col items-center justify-center gap-2 px-2 text-center"
+                  style={{ "--i": i } as React.CSSProperties}
+                  className="skill group flex h-20 flex-col items-center justify-center gap-2 px-2 text-center"
                 >
                   {skill.icon === "sql" ? (
                     <DatabaseIcon className="size-7 text-foreground" strokeWidth={1.4} />

@@ -16,13 +16,14 @@ const CODE = "rounded bg-black/5 px-1 py-0.5 font-mono text-[0.85em]";
 export default function NotesPage() {
   return (
     <>
+      <div aria-hidden="true" className="reading-line fixed inset-x-0 top-0 z-20 h-0.5 bg-black" />
       <main className="mx-auto w-full max-w-2xl px-6 pt-16 pb-10 font-serif text-black">
         <Link href="/" className="inline-block py-2 font-mono text-xs uppercase tracking-wide text-black/60 hover:text-black">
           ← Back to portfolio
         </Link>
 
-        <h1 className="mt-6 font-serif text-4xl font-semibold">Research notes</h1>
-        <p className={P}>
+        <h1 className="settle mt-6 font-serif text-4xl font-semibold">Research notes</h1>
+        <p className={`settle ${P}`} style={{ animationDelay: "90ms" }}>
           The portfolio shows what I built. This page is the detail behind it: the smaller
           decisions, the dead ends and workarounds that never make it into a project
           description, and how the projects connect to each other. It&apos;s written to sit

@@ -8,17 +8,19 @@ import {
 } from "@/components/ui/terminal";
 
 interface LoadingSceneProps {
+  /** The fade has begun and the page behind is showing. */
+  onLeave?: () => void;
   onDone?: () => void;
 }
 
-export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
+export const LoadingScene: React.FC<LoadingSceneProps> = ({ onLeave, onDone }) => {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     if (leaving) return;
 
     // Roughly the length of the sequence below, then fade out.
-    const done = window.setTimeout(() => setLeaving(true), 7600);
+    const done = window.setTimeout(() => setLeaving(true), 4600);
     return () => window.clearTimeout(done);
   }, [leaving]);
 
@@ -26,9 +28,10 @@ export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
     // Once leaving starts (naturally or via skip), let the fade play out
     // before handing off.
     if (!leaving) return;
+    onLeave?.();
     const finish = window.setTimeout(() => onDone?.(), 700);
     return () => window.clearTimeout(finish);
-  }, [leaving, onDone]);
+  }, [leaving, onLeave, onDone]);
 
   useEffect(() => {
     const skip = () => setLeaving(true);
@@ -48,7 +51,7 @@ export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
       style={{ opacity: leaving ? 0 : 1 }}
     >
       <Terminal className="w-[min(560px,92vw)]" startOnView={false} chrome={false}>
-        <TypingAnimation>&gt; python identify.py --target &quot;hans&quot;</TypingAnimation>
+        <TypingAnimation duration={26}>&gt; python identify.py --target &quot;hans&quot;</TypingAnimation>
 
         <AnimatedSpan className="text-green-500">
           ✔ Loading checkpoint: vision-transformer-b16.
@@ -73,11 +76,11 @@ export const LoadingScene: React.FC<LoadingSceneProps> = ({ onDone }) => {
           ✔ Decoding identity vector. confidence 0.98.
         </AnimatedSpan>
 
-        <TypingAnimation className="text-muted-foreground">
+        <TypingAnimation duration={26} className="text-muted-foreground">
           Match: Hans Nongmaithem — researcher, based in India.
         </TypingAnimation>
 
-        <TypingAnimation className="text-muted-foreground">
+        <TypingAnimation duration={26} className="text-muted-foreground">
           Rendering portfolio...
         </TypingAnimation>
       </Terminal>

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
+import { useFooterUncovered } from "@/lib/footer-uncovered";
 
 export type StickerSpec = {
   src: string;
@@ -35,6 +36,8 @@ export const StickerWall: React.FC<{ stickers: StickerSpec[] }> = ({
   stickers,
 }) => {
   const wallRef = React.useRef<HTMLDivElement>(null);
+  // The stickers are slapped down one by one once the plate is uncovered.
+  const uncovered = useFooterUncovered();
   // The plate is tall and narrow on phones, where the wide desktop scatter
   // would ride up over the links. Compress the opening run into the lower
   // band instead, and keep the right lane clear for the cat.
@@ -132,9 +135,10 @@ export const StickerWall: React.FC<{ stickers: StickerSpec[] }> = ({
     // only the stickers themselves take pointer events.
     <div
       ref={wallRef}
+      data-dealt={uncovered}
       className="pointer-events-none absolute inset-0 z-20 select-none"
     >
-      {stickers.map((s) => {
+      {stickers.map((s, i) => {
         const p = placed[s.src];
         const isDragging = dragging === s.src;
         return (
@@ -164,7 +168,8 @@ export const StickerWall: React.FC<{ stickers: StickerSpec[] }> = ({
               height={400}
               draggable={false}
               aria-hidden="true"
-              className={`h-auto w-full select-none ${
+              style={{ "--i": i } as React.CSSProperties}
+              className={`sticker-art h-auto w-full select-none ${
                 isDragging
                   ? "drop-shadow-[0_10px_18px_rgba(0,0,0,0.30)]"
                   : "drop-shadow-[0_3px_6px_rgba(0,0,0,0.18)]"

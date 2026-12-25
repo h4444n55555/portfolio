@@ -81,7 +81,7 @@ export const Tree: React.FC<TreeProps> = ({
             disabled
               ? "cursor-not-allowed opacity-50"
               : "cursor-pointer hover:bg-tint-hover",
-            isSelected && !disabled && "bg-tint-active/60"
+            "marker-row"
           )}
         >
           {folder ? (

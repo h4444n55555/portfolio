@@ -15,6 +15,8 @@ import {
 } from "@/components/sections/website-showcase";
 import { DetailPane } from "@/components/ui/detail-pane";
 import { useReportSelection } from "@/components/ui/selection-context";
+import { Reveal } from "@/components/motion/reveal";
+import { useOpenEntry } from "@/lib/open-entry";
 
 // Loaded only when a project is opened. The options are spelled out each time
 // because next/dynamic needs them as literals.
@@ -107,6 +109,11 @@ export const ProjectsSection: React.FC = () => {
 
   // Lets the shared backdrop know whether this section is open.
   useReportSelection("projects", selectedId !== null);
+  useOpenEntry(
+    "projects",
+    (id) => WEBSITE_IDS.has(id) || COURSE_PROJECTS.some((p) => p.id === id),
+    setSelectedId,
+  );
 
   const toggleSelect = (id: string) =>
     setSelectedId((current) => (current === id ? null : id));
@@ -164,14 +171,14 @@ export const ProjectsSection: React.FC = () => {
           </li>
 
           {/* Projects — flat, no grouping */}
-          {COURSE_PROJECTS.map((project) => (
-            <li key={project.id}>
+          {COURSE_PROJECTS.map((project, i) => (
+            <Reveal as="li" key={project.id} index={i}>
               <ProjectRow
                 entry={project}
                 isActive={project.id === selectedId}
                 onToggle={() => toggleSelect(project.id)}
               />
-            </li>
+            </Reveal>
           ))}
         </ul>
       </nav>
